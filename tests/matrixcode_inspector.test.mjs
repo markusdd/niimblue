@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { dirname, resolve } from 'node:path';
+import { basename, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 import { build } from 'esbuild';
@@ -49,7 +49,7 @@ const bundle = await build({
       contents: `import {writable} from 'svelte/store'; export const tr=writable(key=>key);`, resolveDir: root,
     }));
     builder.onLoad({ filter: /\.svelte$/ }, ({ path }) => ({
-      contents: compile(/\/(InspectorPanel|MatrixCodeParamsControls|QRCodeParamsControls|VariableInsertControl|MdIcon)\.svelte$/.test(path)
+      contents: compile(/^(InspectorPanel|MatrixCodeParamsControls|QRCodeParamsControls|VariableInsertControl|MdIcon)\.svelte$/.test(basename(path))
         ? readFileSync(path, 'utf8') : '', { filename: path, generate: 'client' }).js.code,
       resolveDir: dirname(path),
     }));
@@ -70,7 +70,9 @@ for (const retained of [false, true]) {
       mount(Harness, { target: dom.window.document.querySelector('main'), props: { code } });
       flushSync();
       const doc = dom.window.document;
-      assert.equal(doc.querySelector('.inspector-tools').hidden, false);
+      const tools = doc.querySelector('.inspector-tools');
+      assert.ok(tools, 'the test must render the real inspector');
+      assert.equal(tools.hidden, false);
       const select = doc.querySelector('#matrixcode-encoding');
       assert.ok(select, 'the selected 2D code must expose its format selector');
       assert.deepEqual(Array.from(select.options, option => option.value), ['QRCODE', 'DATAMATRIX', 'DATAMATRIX_RECT', 'MICROQR', 'AZTEC', 'PDF417']);
