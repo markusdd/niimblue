@@ -38,8 +38,108 @@ const BOTANICAL_DESIGNS = [
   { id: "berry-harvest", collection: "botanical", ornament: "berry-branch", en: "Berry harvest", de: "Beerenernte" },
   { id: "poppy-field", collection: "botanical", ornament: "poppy-stem", en: "Poppy field", de: "Mohnwiese" },
 ] as const;
+const GARDEN_DESIGNS = [
+  {
+    id: "seed-tomato",
+    collection: "botanical",
+    ornament: "tomato",
+    style: "seed",
+    en: "Tomato seeds",
+    de: "Tomatensamen",
+  },
+  {
+    id: "seed-pepper",
+    collection: "botanical",
+    ornament: "bell-pepper",
+    style: "seed",
+    en: "Bell pepper seeds",
+    de: "Paprikasamen",
+  },
+  {
+    id: "seed-carrot",
+    collection: "botanical",
+    ornament: "garden-carrot",
+    style: "seed",
+    en: "Carrot seeds",
+    de: "Möhrensamen",
+  },
+  {
+    id: "seed-pea",
+    collection: "botanical",
+    ornament: "garden-pea",
+    style: "seed",
+    en: "Garden pea seeds",
+    de: "Erbsensaatgut",
+  },
+  {
+    id: "bed-cucumber",
+    collection: "botanical",
+    ornament: "cucumber",
+    style: "bed",
+    en: "Cucumber marker",
+    de: "Beetschild Gurke",
+  },
+  {
+    id: "bed-lettuce",
+    collection: "botanical",
+    ornament: "lettuce",
+    style: "bed",
+    en: "Lettuce marker",
+    de: "Beetschild Salat",
+  },
+  {
+    id: "bed-celery",
+    collection: "botanical",
+    ornament: "celery",
+    style: "bed",
+    en: "Celery marker",
+    de: "Beetschild Sellerie",
+  },
+  {
+    id: "bed-radish",
+    collection: "botanical",
+    ornament: "radish",
+    style: "bed",
+    en: "Radish marker",
+    de: "Beetschild Radieschen",
+  },
+  {
+    id: "jar-strawberry",
+    collection: "botanical",
+    ornament: "strawberry",
+    style: "jar",
+    en: "Strawberry jam",
+    de: "Erdbeerkonfitüre",
+  },
+  {
+    id: "jar-chili",
+    collection: "botanical",
+    ornament: "chili-pepper",
+    style: "jar",
+    en: "Chili sauce",
+    de: "Chilisoße",
+  },
+  {
+    id: "jar-aubergine",
+    collection: "botanical",
+    ornament: "aubergine",
+    style: "jar",
+    en: "Aubergine spread",
+    de: "Auberginenaufstrich",
+  },
+  {
+    id: "jar-pumpkin",
+    collection: "botanical",
+    ornament: "pumpkin",
+    style: "jar",
+    en: "Pumpkin chutney",
+    de: "Kürbischutney",
+  },
+] as const;
+
 export const DESIGN_TEMPLATES = [
   ...BOTANICAL_DESIGNS,
+  ...GARDEN_DESIGNS,
   ...ORNAMENT_DESIGNS,
   ...VINTAGE_DESIGNS,
   ...DECO_DESIGNS,
@@ -210,6 +310,119 @@ const editableText = (
   spacing = 0,
 ): DesignElement => ({ kind: "text", text: value, x, y, width, height, size, family, italic, spacing });
 
+type GardenDesign = (typeof GARDEN_DESIGNS)[number];
+const gardenCopy: Record<GardenDesign["id"], Record<DesignLanguage, readonly [string, string, string, string]>> = {
+  "seed-tomato": {
+    en: ["SAVED SEEDS", "Tomato", "San Marzano", "2026 · 25 SEEDS"],
+    de: ["SAATGUT", "Tomate", "San Marzano", "2026 · 25 KORN"],
+  },
+  "seed-pepper": {
+    en: ["SAVED SEEDS", "Bell pepper", "California Wonder", "2026 · 15 SEEDS"],
+    de: ["SAATGUT", "Paprika", "California Wonder", "2026 · 15 KORN"],
+  },
+  "seed-carrot": {
+    en: ["SAVED SEEDS", "Carrot", "Nantes", "2026 · 150 SEEDS"],
+    de: ["SAATGUT", "Möhre", "Nantes", "2026 · 150 KORN"],
+  },
+  "seed-pea": {
+    en: ["SAVED SEEDS", "Peas", "Little Marvel", "2026 · 40 SEEDS"],
+    de: ["SAATGUT", "Erbse", "Little Marvel", "2026 · 40 KORN"],
+  },
+  "bed-cucumber": {
+    en: ["BED 01", "Cucumber", "Marketmore", "SOWN  ·  12 MAY"],
+    de: ["BEET 01", "Gurke", "Marketmore", "AUSSAAT  ·  12. MAI"],
+  },
+  "bed-lettuce": {
+    en: ["BED 02", "Lettuce", "Buttercrunch", "SOWN  ·  8 APR"],
+    de: ["BEET 02", "Kopfsalat", "Buttercrunch", "AUSSAAT  ·  8. APR"],
+  },
+  "bed-celery": {
+    en: ["BED 03", "Celery", "Tall Utah", "SOWN  ·  6 MAR"],
+    de: ["BEET 03", "Sellerie", "Tall Utah", "AUSSAAT  ·  6. MÄRZ"],
+  },
+  "bed-radish": {
+    en: ["BED 04", "Radish", "Cherry Belle", "SOWN  ·  15 APR"],
+    de: ["BEET 04", "Radieschen", "Cherry Belle", "AUSSAAT  ·  15. APR"],
+  },
+  "jar-strawberry": {
+    en: ["SUMMER HARVEST", "Strawberry", "Jam with vanilla", "BATCH 03 · 250 g"],
+    de: ["SOMMERERNTE", "Erdbeere", "Konfitüre mit Vanille", "CHARGE 03 · 250 g"],
+  },
+  "jar-chili": {
+    en: ["HOT SAUCE", "Chili", "Smoked garlic & lime", "BATCH 06 · 150 ml"],
+    de: ["SCHARFE SOSSE", "Chili", "Räucherknoblauch & Limette", "CHARGE 06 · 150 ml"],
+  },
+  "jar-aubergine": {
+    en: ["GARDEN SPREAD", "Aubergine", "Roasted with thyme", "BATCH 08 · 180 g"],
+    de: ["AUFSTRICH", "Aubergine", "Geröstet mit Thymian", "CHARGE 08 · 180 g"],
+  },
+  "jar-pumpkin": {
+    en: ["AUTUMN HARVEST", "Pumpkin", "Apple & ginger chutney", "BATCH 12 · 200 g"],
+    de: ["HERBSTERNTE", "Kürbis", "Chutney mit Apfel & Ingwer", "CHARGE 12 · 200 g"],
+  },
+};
+
+function gardenScene(design: GardenDesign, format: DesignFormat, language: DesignLanguage): DesignScene {
+  const { width: w, height: h, shape } = format;
+  const [header, title, variety, footer] = gardenCopy[design.id][language];
+  const unit = Math.min(w, h);
+  const marker = design.style === "bed";
+  const jar = design.style === "jar";
+  const elements: DesignElement[] = [];
+  if (!marker) elements.push(outline(w, h, shape, jar));
+
+  const heading = (x: number, y: number, width: number, height: number) =>
+    editableText(header, x, y, width, height, unit * 0.055, "NiimBlue Condensed", false, 105);
+  const cropName = (x: number, y: number, width: number, height: number): DesignElement => ({
+    kind: "text",
+    text: title,
+    x,
+    y,
+    width,
+    height,
+    size: unit * (marker ? 0.175 : 0.15),
+    family: marker ? "NiimBlue Humanist" : jar ? "NiimBlue Serif" : "NiimBlue Book",
+    weight: marker ? 700 : 600,
+  });
+  const detail = (x: number, y: number, width: number, height: number) =>
+    editableText(variety, x, y, width, height, unit * 0.073, marker ? "NiimBlue Humanist" : "NiimBlue Serif", !marker);
+  const note = (x: number, y: number, width: number, height: number) =>
+    editableText(footer, x, y, width, height, unit * 0.047, "NiimBlue Condensed", false, 55);
+
+  if (shape === "circle") {
+    elements.push(
+      ornament(design.ornament, w * 0.34, h * 0.105, w * 0.32, h * 0.285),
+      heading(w * 0.19, h * 0.4, w * 0.62, h * 0.065),
+      cropName(w * 0.13, h * 0.48, w * 0.74, h * 0.14),
+      detail(w * 0.19, h * 0.635, w * 0.62, h * 0.075),
+      line(w * 0.36, h * 0.745, w * 0.28),
+      note(w * 0.26, h * 0.78, w * 0.48, h * 0.065),
+    );
+  } else if (h > w * 1.15) {
+    elements.push(
+      heading(w * 0.15, h * 0.095, w * 0.7, h * 0.06),
+      line(w * 0.23, h * 0.174, w * 0.54),
+      ornament(design.ornament, w * 0.21, h * 0.2, w * 0.58, h * 0.35),
+      cropName(w * 0.1, h * 0.575, w * 0.8, h * 0.125),
+      detail(w * 0.12, h * 0.72, w * 0.76, h * 0.07),
+      line(w * 0.32, h * 0.815, w * 0.36),
+      note(w * 0.13, h * 0.855, w * 0.74, h * 0.055),
+    );
+  } else {
+    const x = w * (marker ? 0.07 : 0.405);
+    const width = w * 0.49;
+    elements.push(
+      ornament(design.ornament, w * (marker ? 0.615 : 0.075), h * 0.15, w * 0.31, h * 0.7),
+      heading(x, h * 0.17, width, h * 0.085),
+      cropName(x, h * 0.305, width, h * 0.19),
+      detail(x, h * 0.535, width, h * 0.105),
+      line(x + width * 0.17, h * 0.69, width * 0.66),
+      note(x, h * 0.745, width, h * 0.085),
+    );
+  }
+  return { width: w, height: h, shape, elements };
+}
+
 /** New herbarium compositions use offset sprigs and leave a deliberate text field. */
 function asymmetricBotanicalScene(
   id: (typeof BOTANICAL_DESIGNS)[number]["id"],
@@ -229,15 +442,15 @@ function asymmetricBotanicalScene(
     elements.push(
       ornament(
         id === "fern-study" ? "fern-corner" : ornamentId,
-        w * 0.16,
-        h * 0.16,
+        w * 0.18,
+        h * 0.17,
         w * 0.17,
         h * 0.2,
         id !== "eucalyptus-note",
       ),
     );
     elements.push(
-      ornament(id === "poppy-field" ? "cosmos-stem" : ornamentId, w * 0.65, h * 0.64, w * 0.17, h * 0.2, true, true),
+      ornament(id === "poppy-field" ? "cosmos-stem" : ornamentId, w * 0.63, h * 0.63, w * 0.17, h * 0.2, true, true),
     );
     elements.push(
       editableText(eyebrow, w * 0.33, h * 0.215, w * 0.44, h * 0.07, unit * 0.039, "NiimBlue Condensed", false, 75),
@@ -301,8 +514,10 @@ export function designScene(id: DesignId, format: DesignFormat, language: Design
   if (isDecoDesign(id)) return decoDesignScene(id, format, language);
   if (isVintageDesign(id)) return vintageDesignScene(id, format, language);
   const { width: w, height: h, shape } = format;
+  const garden = GARDEN_DESIGNS.find((item) => item.id === id);
+  if (garden) return gardenScene(garden, format, language);
   const info = BOTANICAL_DESIGNS.find((item) => item.id === id)!;
-  const [eyebrow, title, subtitle, footer] = COPY[id][language];
+  const [eyebrow, title, subtitle, footer] = COPY[info.id][language];
   if (id === "fern-study" || id === "eucalyptus-note" || id === "berry-harvest" || id === "poppy-field")
     return asymmetricBotanicalScene(id, info.ornament, [eyebrow, title, subtitle, footer], format);
   const elements: DesignElement[] = [];
@@ -314,8 +529,8 @@ export function designScene(id: DesignId, format: DesignFormat, language: Design
   if (round) {
     if (id !== "apothecary" && id !== "floral") elements.push(outline(w, h, shape));
     // Lower branches leave the headline completely clear, even on round stock.
-    elements.push(ornament(info.ornament, w * 0.1, h * 0.61, w * 0.25, h * 0.22));
-    elements.push(ornament(info.ornament, w * 0.65, h * 0.61, w * 0.25, h * 0.22, true));
+    elements.push(ornament(info.ornament, w * 0.13, h * 0.61, w * 0.25, h * 0.22));
+    elements.push(ornament(info.ornament, w * 0.62, h * 0.61, w * 0.25, h * 0.22, true));
     elements.push(text(eyebrow, w * 0.2, h * 0.21, w * 0.6, h * 0.08, unit * 0.043, false, false, 90));
     elements.push(text(title, w * 0.14, h * 0.335, w * 0.72, h * 0.19, titleSize, true, id === "floral"));
     elements.push(text(subtitle, w * 0.21, h * 0.54, w * 0.58, h * 0.09, unit * 0.053, true, true));

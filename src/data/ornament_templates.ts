@@ -55,6 +55,15 @@ export const ORNAMENT_DESIGNS = [
     en: "Data transmission",
     de: "Datenübertragung",
   },
+  {
+    id: "deco-tower",
+    collection: "artdeco",
+    ornament: "deco-tower",
+    en: "Midnight at the Metro",
+    de: "Mitternacht im Metro",
+  },
+  { id: "deco-lotus", collection: "artdeco", ornament: "deco-lotus", en: "Lotus perfume", de: "Lotusparfüm" },
+  { id: "deco-liner", collection: "artdeco", ornament: "deco-liner", en: "Atlantic crossing", de: "Atlantikpassage" },
 ] as const;
 
 export type OrnamentDesignId = (typeof ORNAMENT_DESIGNS)[number]["id"];
@@ -99,6 +108,18 @@ const copy: Record<OrnamentDesignId, Record<DesignLanguage, readonly [string, st
   "cyber-data-stripe": {
     en: ["TRANSFER WINDOW", "PACKET 0701", "Memory in motion", "UPLINK · 08:42:16 UTC"],
     de: ["ÜBERTRAGUNGSFENSTER", "PAKET 0701", "Erinnerung in Bewegung", "UPLINK · 08:42:16 UTC"],
+  },
+  "deco-tower": {
+    en: ["THE METRO HOTEL", "MIDNIGHT", "Jazz on the roof", "FLOOR 32 · TABLE 07"],
+    de: ["HOTEL METRO", "MITTERNACHT", "Jazz über den Dächern", "32. ETAGE · TISCH 07"],
+  },
+  "deco-lotus": {
+    en: ["PARFUMERIE DU NIL", "LOTUS", "Iris, amber & blue lotus", "EAU DE PARFUM · 30 ML"],
+    de: ["PARFUMERIE DU NIL", "LOTUS", "Iris, Ambra & blauer Lotus", "EAU DE PARFUM · 30 ML"],
+  },
+  "deco-liner": {
+    en: ["TRANSATLANTIC LINE", "ATLANTIC", "Southampton to New York", "FIRST CLASS · CABIN 18"],
+    de: ["TRANSATLANTIK-LINIE", "ATLANTIK", "Southampton nach New York", "1. KLASSE · KABINE 18"],
   },
 };
 
@@ -303,7 +324,7 @@ const layouts: Record<OrnamentDesignId, { landscape: Layout; portrait: Layout; r
       footer: { x: 0.18, y: 0.82, w: 0.66, h: 0.07 },
     },
     round: {
-      main: { x: 0.68, y: 0.14, w: 0.16, h: 0.14 },
+      main: { x: 0.61, y: 0.12, w: 0.21, h: 0.17 },
       second: { x: 0.13, y: 0.68, w: 0.13, h: 0.1 },
       eyebrow: { x: 0.22, y: 0.33, w: 0.56, h: 0.055, align: "right" },
       title: { x: 0.2, y: 0.415, w: 0.6, h: 0.13 },
@@ -335,6 +356,84 @@ const layouts: Record<OrnamentDesignId, { landscape: Layout; portrait: Layout; r
       title: { x: 0.2, y: 0.415, w: 0.6, h: 0.13 },
       subtitle: { x: 0.24, y: 0.565, w: 0.52, h: 0.075 },
       footer: { x: 0.22, y: 0.835, w: 0.56, h: 0.05, align: "right" },
+    },
+  },
+  "deco-tower": {
+    landscape: {
+      main: { x: 0.04, y: 0.05, w: 0.36, h: 0.9 },
+      second: { x: 0.46, y: 0.51, w: 0.46, h: 0.14 },
+      eyebrow: { x: 0.46, y: 0.14, w: 0.46, h: 0.08, align: "left" },
+      title: { x: 0.46, y: 0.28, w: 0.48, h: 0.18, align: "left" },
+      subtitle: { x: 0.46, y: 0.68, w: 0.46, h: 0.08, align: "left" },
+      footer: { x: 0.46, y: 0.83, w: 0.46, h: 0.07, align: "left" },
+    },
+    portrait: {
+      main: { x: 0.18, y: 0.05, w: 0.64, h: 0.41 },
+      second: { x: 0.2, y: 0.68, w: 0.6, h: 0.09 },
+      eyebrow: { x: 0.15, y: 0.485, w: 0.7, h: 0.055 },
+      title: { x: 0.1, y: 0.55, w: 0.8, h: 0.115 },
+      subtitle: { x: 0.14, y: 0.79, w: 0.72, h: 0.06 },
+      footer: { x: 0.15, y: 0.89, w: 0.7, h: 0.05 },
+    },
+    round: {
+      main: { x: 0.095, y: 0.27, w: 0.31, h: 0.46 },
+      second: { x: 0.44, y: 0.49, w: 0.42, h: 0.09 },
+      eyebrow: { x: 0.44, y: 0.26, w: 0.38, h: 0.07, align: "left" },
+      title: { x: 0.44, y: 0.35, w: 0.425, h: 0.12, align: "left" },
+      subtitle: { x: 0.44, y: 0.61, w: 0.41, h: 0.07, align: "left" },
+      footer: { x: 0.44, y: 0.715, w: 0.36, h: 0.06, align: "left" },
+    },
+  },
+  "deco-lotus": {
+    landscape: {
+      main: { x: 0.55, y: 0.12, w: 0.42, h: 0.7 },
+      second: { x: 0.145, y: 0.51, w: 0.345, h: 0.16 },
+      eyebrow: { x: 0.07, y: 0.17, w: 0.42, h: 0.07, align: "right" },
+      title: { x: 0.07, y: 0.29, w: 0.42, h: 0.18, align: "right" },
+      subtitle: { x: 0.07, y: 0.69, w: 0.42, h: 0.08, align: "right" },
+      footer: { x: 0.07, y: 0.82, w: 0.42, h: 0.065, align: "right" },
+    },
+    portrait: {
+      main: { x: 0.16, y: 0.06, w: 0.68, h: 0.34 },
+      second: { x: 0.21, y: 0.7, w: 0.58, h: 0.11 },
+      eyebrow: { x: 0.16, y: 0.42, w: 0.68, h: 0.06 },
+      title: { x: 0.12, y: 0.49, w: 0.76, h: 0.11 },
+      subtitle: { x: 0.14, y: 0.61, w: 0.72, h: 0.06 },
+      footer: { x: 0.16, y: 0.85, w: 0.68, h: 0.055 },
+    },
+    round: {
+      main: { x: 0.28, y: 0.075, w: 0.44, h: 0.255 },
+      second: { x: 0.3, y: 0.665, w: 0.4, h: 0.1 },
+      eyebrow: { x: 0.25, y: 0.345, w: 0.5, h: 0.055, align: "right" },
+      title: { x: 0.19, y: 0.415, w: 0.62, h: 0.13 },
+      subtitle: { x: 0.23, y: 0.565, w: 0.54, h: 0.07 },
+      footer: { x: 0.28, y: 0.8, w: 0.44, h: 0.055, align: "left" },
+    },
+  },
+  "deco-liner": {
+    landscape: {
+      main: { x: 0.04, y: 0.23, w: 0.46, h: 0.55 },
+      second: { x: 0.78, y: 0.09, w: 0.13, h: 0.19 },
+      eyebrow: { x: 0.07, y: 0.1, w: 0.53, h: 0.08, align: "left" },
+      title: { x: 0.525, y: 0.34, w: 0.42, h: 0.15, align: "right" },
+      subtitle: { x: 0.525, y: 0.56, w: 0.42, h: 0.08, align: "right" },
+      footer: { x: 0.49, y: 0.81, w: 0.45, h: 0.07, align: "right" },
+    },
+    portrait: {
+      main: { x: 0.08, y: 0.24, w: 0.84, h: 0.34 },
+      second: { x: 0.7, y: 0.06, w: 0.19, h: 0.13 },
+      eyebrow: { x: 0.085, y: 0.105, w: 0.57, h: 0.055 },
+      title: { x: 0.08, y: 0.605, w: 0.84, h: 0.11 },
+      subtitle: { x: 0.12, y: 0.73, w: 0.76, h: 0.065 },
+      footer: { x: 0.14, y: 0.855, w: 0.72, h: 0.06 },
+    },
+    round: {
+      main: { x: 0.17, y: 0.23, w: 0.66, h: 0.3 },
+      second: { x: 0.65, y: 0.12, w: 0.12, h: 0.12 },
+      eyebrow: { x: 0.25, y: 0.155, w: 0.36, h: 0.06, align: "left" },
+      title: { x: 0.18, y: 0.55, w: 0.64, h: 0.12 },
+      subtitle: { x: 0.21, y: 0.695, w: 0.58, h: 0.065 },
+      footer: { x: 0.285, y: 0.81, w: 0.43, h: 0.055, align: "right" },
     },
   },
 };
@@ -426,6 +525,9 @@ export function ornamentDesignScene(
     "deco-sunburst": "deco-fan-sweep",
     "deco-orbit-pendant": "deco-diamond-cascade",
     "deco-speed-lines": "deco-stepped-wing",
+    "deco-tower": "deco-marquee",
+    "deco-lotus": "deco-papyrus",
+    "deco-liner": "deco-compass",
     "cyber-reticle": "cyber-orbit-array",
     "cyber-circuit-spray": "cyber-chevron-trail",
     "cyber-data-stripe": "cyber-signal-spine",

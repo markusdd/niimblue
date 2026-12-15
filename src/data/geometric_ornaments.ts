@@ -27,6 +27,33 @@ const fanHalf = line(
   "M 18 79 C 64 73 91 55 110 22 M 35 80 C 67 76 94 63 110 37 M 56 81 C 82 77 101 68 110 51 M 79 81 C 95 79 104 73 110 66",
 );
 
+function circuitSpray(): string {
+  // Fan out from a connector on a 15-unit pitch. Stop each trace at the
+  // centreline of its annular pad so the drill stays transparent.
+  const routes = [
+    { path: "H40 L57 40", x: 57, y: 16, vertical: true },
+    { path: "H46 L80 38", x: 80, y: 16, vertical: true },
+    { path: "H52 L92 47 H114 L140 21", x: 165, y: 21 },
+    { path: "H58 L97 63 H136 L154 45", x: 176, y: 45 },
+    { path: "H64 L102 79 H138 L150 67", x: 168, y: 67 },
+    { path: "H70 L107 95 H139 L158 114", x: 175, y: 114 },
+  ];
+  const radius = 6;
+  return routes
+    .map(({ path, x, y, vertical }, index) => {
+      const row = 57 + index * 15;
+      const end = vertical ? `V${y + radius}` : `H${x - radius}`;
+      return `<rect x="10" y="${row - 4.5}" width="20" height="9" rx="1.5" fill="#000" stroke="none"/>
+      <path d="M29 ${row} ${path} ${end}" stroke-width="3.5" stroke-linecap="butt"/>
+      <circle cx="${x}" cy="${y}" r="${radius}" stroke-width="4.5"/>`;
+    })
+    .join("");
+}
+
+// These motifs share a vertical axis. Draw each side from the same engraving.
+const bilateral = (width: number, half: string) =>
+  half + `<g transform="translate(${width} 0) scale(-1 1)">${half}</g>`;
+
 export const GEOMETRIC_ORNAMENTS: GeometricOrnament[] = [
   ornament(
     "deco-sunburst",
@@ -101,6 +128,105 @@ export const GEOMETRIC_ORNAMENTS: GeometricOrnament[] = [
     "speed motion stripes streamline racing horizontal geschwindigkeit streifen bewegung waagerecht",
   ),
   ornament(
+    "deco-tower",
+    "Midnight tower",
+    "artdeco",
+    160,
+    220,
+    bilateral(
+      160,
+      line("M12 203 H80 M19 195 V155 H31 V129 H45 V95 H57 V68 H66 V46 L80 24") +
+        ink("M25 195 V162 H31 V195 Z M37 195 V136 H45 V195 Z M51 195 V102 L57 108 V195 Z") +
+        line("M63 195 V82 L73 92 V195 M68 195 V99 M66 60 L80 80 M66 48 L80 68") +
+        ink("M72 48 L80 34 V60 Z") +
+        line("M15 124 L39 112 M15 100 L47 87 M22 73 L49 78 M33 48 L51 63 M51 32 L60 50"),
+    ) +
+      line("M80 8 V24 M80 89 V195 M31 211 H129") +
+      ink("M76 127 L80 101 L84 127 V195 H76 Z"),
+    "skyscraper skyline city tower midnight building architecture wolkenkratzer turm stadt nacht architektur",
+  ),
+  ornament(
+    "deco-marquee",
+    "Marquee divider",
+    "artdeco",
+    240,
+    50,
+    bilateral(
+      240,
+      line("M7 17 H84 L98 31 H103 M20 32 H78 L87 41 H102 M45 9 H96 L104 17") + ink("M18 23 H81 L85 27 H22 Z"),
+    ) +
+      line("M104 25 L120 6 L136 25 L120 44 Z") +
+      ink("M113 25 L120 15 L127 25 L120 35 Z"),
+    "marquee cinema theatre wings divider diamond kino theater flügel trenner raute",
+  ),
+  ornament(
+    "deco-lotus",
+    "Egyptian lotus",
+    "artdeco",
+    200,
+    154,
+    bilateral(
+      200,
+      line("M91 125 Q59 109 55 74 Q51 48 36 34 Q66 39 79 63 Q79 97 91 125 Z") +
+        ink("M80 108 Q62 92 61 72 Q60 58 51 46 Q69 56 72 75 Q74 94 80 108 Z") +
+        line("M82 128 C44 124 40 95 10 77 Q33 72 49 84 Q56 110 82 128 Z") +
+        ink("M30 84 Q42 83 47 93 L60 110 Z") +
+        line("M62 125 H28 L17 114 H37 M51 133 H89 L100 145") +
+        dot(38, 65, 3),
+    ) +
+      line("M100 8 Q65 62 100 127 Q135 62 100 8 Z M60 141 H83 M117 141 H140") +
+      ink("M100 30 Q85 63 100 106 Q115 63 100 30 Z"),
+    "lotus water lily egyptian blossom palmette flower seerose lotusblüte ägypten palmette blume",
+  ),
+  ornament(
+    "deco-papyrus",
+    "Papyrus frieze",
+    "artdeco",
+    210,
+    60,
+    bilateral(
+      210,
+      line("M9 29 H52 L67 44 H94 L105 54 M27 21 H56 L72 37 H85") +
+        ink("M65 15 Q82 16 95 41 Q73 34 65 15 Z") +
+        dot(16, 21, 3),
+    ) + ink("M105 6 L113 23 L105 43 L97 23 Z"),
+    "papyrus frieze floral divider reed egyptian papyrus fries schilf ägyptisch trenner",
+  ),
+  ornament(
+    "deco-liner",
+    "Atlantic liner",
+    "artdeco",
+    240,
+    146,
+    line(
+      "M104 58 V49 H161 V69 M91 69 V58 H148 V69 M60 87 V69 H180 L192 84 M181 70 V19 M174 21 H188 M181 32 L211 79 M181 39 L161 61",
+    ) +
+      ink("M67 69 L59 28 H77 L85 69 Z M104 49 L97 17 H115 L122 49 Z") +
+      line("M9 42 H56 M22 34 H54 M46 18 H91 M71 10 H89 M12 79 H42 M26 88 H52") +
+      ink("M31 95 Q125 97 230 75 L198 113 H55 Z") +
+      line("M60 94 V87 M51 87 Q132 87 207 73 M18 120 H221 M49 128 H174 M107 136 H196") +
+      [75, 87, 99, 111, 123, 135, 147, 159].map((x) => dot(x, 77, 2.1)).join(""),
+    "ocean liner steamship atlantic cruise ship voyage travel schiff dampfer atlantik reise kreuzfahrt",
+  ),
+  ornament(
+    "deco-compass",
+    "Compass rose",
+    "artdeco",
+    120,
+    120,
+    '<circle cx="60" cy="60" r="36"/><circle cx="60" cy="60" r="42"/>' +
+      [0, 90, 180, 270]
+        .map(
+          (angle) =>
+            `<g transform="rotate(${angle} 60 60)">` +
+            line("M50 50 L60 5 L70 50 L60 60 Z M77 43 L92 28") +
+            ink("M60 5 L70 50 L60 60 Z") +
+            "</g>",
+        )
+        .join(""),
+    "compass rose north star nautical navigation windrose kompass stern nordstern seefahrt",
+  ),
+  ornament(
     "cyber-reticle",
     "Cyber reticle",
     "cyber",
@@ -149,26 +275,8 @@ export const GEOMETRIC_ORNAMENTS: GeometricOrnament[] = [
     "cyber",
     190,
     150,
-    line(
-      "M 15 121 H 55 L 71 105 V 77 L 92 56 V 25 M 60 116 L 82 138 H 112 V 119 L 132 99 H 173 M 72 103 H 105 L 125 83 V 51 H 151 M 92 57 L 72 37 H 43 V 17 M 125 82 L 145 62 H 174 V 44",
-    ) +
-      [
-        dot(55, 121),
-        dot(71, 105),
-        dot(92, 56),
-        dot(82, 138),
-        dot(112, 119),
-        dot(132, 99),
-        dot(105, 103),
-        dot(125, 83),
-        dot(151, 51),
-        dot(72, 37),
-        dot(43, 17),
-        dot(145, 62),
-        dot(174, 44),
-      ].join("") +
-      `<rect x="84" y="70" width="16" height="16" transform="rotate(45 92 78)"/>`,
-    "circuit spray branch electronic trace nodes schaltkreis leiterbahn elektronik verzweigung",
+    circuitSpray(),
+    "circuit spray branch pcb traces vias pads electronic nodes schaltkreis platine leiterbahn elektronik durchkontaktierung verzweigung",
   ),
   ornament(
     "cyber-data-stripe",

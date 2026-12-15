@@ -162,7 +162,7 @@ export function vintageDesignScene(id: VintageDesignId, format: DesignFormat, la
         : 0.67;
   const left = ((1 - contentWidth) * w) / 2;
   const width = contentWidth * w;
-  const headerY = newFrame ? 0.29 : round ? 0.255 : portrait ? 0.27 : 0.22;
+  const headerY = newFrame ? 0.29 : round ? 0.255 : portrait ? 0.27 : info.frame === "scroll-plaque" ? 0.25 : 0.22;
   const titleY = newFrame ? 0.38 : round ? 0.385 : portrait ? 0.385 : 0.345;
   const subtitleY = newFrame ? 0.57 : round ? 0.56 : portrait ? 0.56 : 0.6;
   const footerY = newFrame ? 0.68 : round ? 0.73 : portrait ? 0.73 : info.frame === "scroll-plaque" ? 0.7 : 0.765;
@@ -219,7 +219,7 @@ export function vintageDesignScene(id: VintageDesignId, format: DesignFormat, la
   elements.push(
     text(
       footer,
-      newFrame ? copyX + width * 0.04 : left + width * 0.07,
+      left + width * (newFrame ? 0.08 : 0.07),
       h * footerY,
       width * (newFrame ? 0.84 : 0.86),
       newFrame ? unit * 0.09 : unit * 0.085,

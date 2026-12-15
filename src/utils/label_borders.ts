@@ -491,8 +491,7 @@ const scrollSpiral = (frame: CornerFrame, radius: number, stroke: number): strin
 const leafPath = (p: EdgePoint, flip: number, len: number, wid: number): string => {
   const tx = p.ny * flip;
   const ty = -p.nx * flip;
-  const x0 = p.x + p.nx * Math.min(2, len * 0.08);
-  const y0 = p.y + p.ny * Math.min(2, len * 0.08);
+  const { x: x0, y: y0 } = p;
   const tipx = x0 + p.nx * len;
   const tipy = y0 + p.ny * len;
   const c1x = x0 + p.nx * len * 0.5 + tx * wid;
@@ -515,7 +514,7 @@ const flowerMark = (p: EdgePoint, size: number): string => {
       `M ${n(cx)} ${n(cy)} Q ${n(cx + Math.cos(a - spread) * size * 0.55)} ${n(cy + Math.sin(a - spread) * size * 0.55)} ${n(tipx)} ${n(tipy)} Q ${n(cx + Math.cos(a + spread) * size * 0.55)} ${n(cy + Math.sin(a + spread) * size * 0.55)} ${n(cx)} ${n(cy)}`,
     );
   }
-  return `<path fill="#000" d="${petals.join(" ")} Z"/>`;
+  return `<path d="M ${n(p.x)} ${n(p.y)} L ${n(cx)} ${n(cy)}" ${strokeAttr(size * 0.1)}/><path fill="#000" d="${petals.join(" ")} Z"/>`;
 };
 
 const steppedCorner = (x: number, y: number, sx: number, sy: number, arm: number, step: number): string =>
@@ -855,58 +854,33 @@ export const borderSvg = (
     const body = `<path d="M -1.7 0 C -0.9 0 -1.1 0.8 0 1.1 C 1.1 0.8 0.9 0 1.7 0 M -1.4 0.15 C -0.8 0.2 -0.5 0.8 0 1.1 C 0.5 0.8 0.8 0.2 1.4 0.15 M 0 1.1 C -0.7 0.65 -0.45 0.08 0 0 C 0.45 0.08 0.7 0.65 0 1.1 Z" ${strokeAttr(sw)}/><path d="M 0 0 Q -0.16 0.5 0 1.1 Q 0.16 0.5 0 0 Z" fill="#000"/>`;
     for (const p of pts) parts.push(ornamentAt(p, size, body));
   } else if (kind === "circuit") {
-    const sw = Math.max(1.5, stroke * 0.65);
-    const gap = Math.max(minSide * 0.021, sw * 3.8);
-    const traceCount = Math.max(2, Math.min(5, Math.floor(minSide * 0.2 / gap) + 1));
-    const trace = (pts: EdgePoint[], profile: number): string => {
-      const traceWidth = sw * [0.8, 1.05, 0.9, 1.15, 0.85][profile];
-      const viaRadius = sw * [1.15, 0.85, 1.35, 1, 0.95][profile];
-      const ringWidth = sw * [0.7, 0.6, 0.85, 0.65, 0.75][profile];
-      const via = (x: number, y: number) => `<circle cx="${n(x)}" cy="${n(y)}" r="${n(viaRadius)}" ${strokeAttr(ringWidth)}/>`;
-      const start = pts[0], end = pts[pts.length - 1];
-      const trim = (from: EdgePoint, toward: EdgePoint): EdgePoint => {
-        const length = Math.hypot(toward.x - from.x, toward.y - from.y);
-        const distance = Math.min(viaRadius + traceWidth / 2, length * 0.45);
-        return { ...from, x: from.x + (toward.x - from.x) * distance / length,
-          y: from.y + (toward.y - from.y) * distance / length };
-      };
-      const line = [trim(start, pts[1]), ...pts.slice(1, -1), trim(end, pts[pts.length - 2])];
-      return strokePath(line, strokeAttr(traceWidth), false) + via(start.x, start.y) + via(end.x, end.y);
-    };
-    // Deliberate, repeatable irregularity; the two corners have distinct rhythms.
-    const horizontalRuns = [[0.69, 0.46, 0.60, 0.35, 0.49], [0.46, 0.63, 0.34, 0.54, 0.40]];
-    const verticalRuns = [[0.35, 0.54, 0.29, 0.43, 0.24], [0.53, 0.32, 0.46, 0.26, 0.38]];
-    for (let corner = 0; corner < 2; corner++) {
-      const traces: string[] = [];
-      for (let i = 0; i < traceCount; i++) {
-        const profile = (i + corner * 2) % 5;
-        if (shape === "circle") {
-          const r = minSide / 2 - pad - i * gap;
-          const a0 = Math.PI * (0.82 + verticalRuns[corner][i] * 0.5);
-          const a1 = Math.PI * (1.2 + horizontalRuns[corner][i]);
-          const steps = Math.ceil((a1 - a0) / 0.12);
-          const pts = Array.from({ length: steps + 1 }, (_, j) => {
-            const a = a0 + (a1 - a0) * j / steps;
-            return edgePoint(w / 2 + Math.cos(a) * r, h / 2 + Math.sin(a) * r, 0, 0);
-          });
-          traces.push(trace(pts, profile));
-        } else {
-          const x = pad + i * gap;
-          const y = pad + i * gap;
-          const bend = Math.max(innerRadius, minSide * 0.09) + i * gap * 0.2;
-          const startY = Math.max(h * verticalRuns[corner][i] * 0.88, y + bend + gap * 1.5);
-          const endX = Math.max(w * horizontalRuns[corner][i] * 0.88, x + bend + gap * 2.5);
-          const jogX = endX - minSide * 0.08;
-          const jog = [0.3, 0, -0.25, 0.2, 0][(i + corner) % 5] * gap;
-          traces.push(trace([
-            edgePoint(x, startY, 0, 0), edgePoint(x, y + bend, 0, 0),
-            edgePoint(x + bend, y, 0, 0), edgePoint(jogX - Math.abs(jog), y, 0, 0),
-            edgePoint(jogX, y + jog, 0, 0), edgePoint(endX, y + jog, 0, 0),
-          ].filter((p, j, pts) => j === 0 || Math.hypot(p.x - pts[j - 1].x, p.y - pts[j - 1].y) > 0.01), profile));
-        }
-      }
-      parts.push(`<g${corner === 1 ? ` transform="translate(${n(w)} ${n(h)}) rotate(180)"` : ""}>${traces.join("")}</g>`);
-    }
+    const pitch = minSide * 0.032;
+    const sw = pitch * 0.26;
+    const viaRadius = pitch * 0.32;
+    const via = (x: number, y: number) =>
+      `<circle cx="${n(x)}" cy="${n(y)}" r="${n(viaRadius)}" ${strokeAttr(sw)}/>`;
+    const round = shape === "circle";
+    const runs = [
+      { vertical: 0.48, horizontal: 0.69 },
+      { vertical: 0.55, horizontal: 0.56 },
+      { vertical: 0.42, horizontal: 0.61 },
+      { vertical: 0.35, horizontal: 0.44 },
+    ];
+    const originX = round ? (w - minSide) / 2 : 0;
+    const originY = round ? (h - minSide) / 2 : 0;
+    const traces = runs.map(({ vertical, horizontal }, i) => {
+      // Offset the diagonal by the same perpendicular pitch as the straight runs.
+      const offset = i * pitch;
+      const inset = minSide * (round ? 0.1 : 0.046) + offset;
+      const bend = minSide * (round ? 0.235 : 0.14) - (2 - Math.SQRT2) * offset;
+      const left = originX + inset;
+      const top = originY + inset;
+      const startY = round ? h / 2 + minSide * (0.11 - i * 0.055) : h * vertical;
+      const endX = round ? w / 2 + minSide * (0.135 - i * 0.055) : w * horizontal;
+      const d = `M ${n(left)} ${n(startY - viaRadius)} V ${n(top + bend)} L ${n(left + bend)} ${n(top)} H ${n(endX - viaRadius)}`;
+      return `<path d="${d}" ${strokeAttr(sw)}/>` + via(left, startY) + via(endX, top);
+    }).join("");
+    parts.push(traces, `<g transform="translate(${n(w)} ${n(h)}) rotate(180)">${traces}</g>`);
   } else if (kind === "schematic") {
     const size = minSide * 0.065;
     const segs = outlineSegs(w, h, pad + size * 0.5, innerRadius, shape);

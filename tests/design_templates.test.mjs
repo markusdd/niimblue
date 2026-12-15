@@ -33,11 +33,11 @@ const { createDesignTemplate } = await import("../src/utils/design_template_fact
 const { ExportedLabelTemplateSchema } = await import("../src/types.ts");
 
 test("all design collections compose within each stock format in both languages", () => {
-  assert.equal(DESIGN_TEMPLATES.length, 44);
-  assert.equal(new Set(DESIGN_TEMPLATES.map((item) => item.id)).size, 44);
-  assert.equal(DESIGN_TEMPLATES.filter((item) => item.collection === "botanical").length, 10);
+  assert.equal(DESIGN_TEMPLATES.length, 59);
+  assert.equal(new Set(DESIGN_TEMPLATES.map((item) => item.id)).size, 59);
+  assert.equal(DESIGN_TEMPLATES.filter((item) => item.collection === "botanical").length, 22);
   assert.equal(DESIGN_TEMPLATES.filter((item) => item.collection === "vintage").length, 13);
-  assert.equal(DESIGN_TEMPLATES.filter((item) => item.collection === "artdeco").length, 10);
+  assert.equal(DESIGN_TEMPLATES.filter((item) => item.collection === "artdeco").length, 13);
   assert.equal(DESIGN_TEMPLATES.filter((item) => item.collection === "cyber").length, 11);
   for (const design of DESIGN_TEMPLATES) for (const format of DESIGN_FORMATS) for (const language of ["en", "de"]) {
     const scene = designScene(design.id, format, language);
@@ -54,8 +54,8 @@ test("all design collections compose within each stock format in both languages"
 });
 
 test("ornaments are self-contained SVG with in-bounds artwork", async () => {
-  assert.equal(BOTANICAL_ORNAMENTS.length, 17);
-  assert.equal(DECORATIVE_ORNAMENTS.length, 38);
+  assert.equal(BOTANICAL_ORNAMENTS.length, 29);
+  assert.equal(DECORATIVE_ORNAMENTS.length, 44);
   const ornaments = [...BOTANICAL_ORNAMENTS, ...DECORATIVE_ORNAMENTS];
   assert.equal(new Set(ornaments.map((item) => item.id)).size, ornaments.length);
   for (const item of ornaments) {
@@ -147,6 +147,31 @@ test("vintage frames stay inside paper and preserve blank centres across aspect 
       const svgDoc = new dom.window.DOMParser().parseFromString(source, "image/svg+xml");
       assert.equal(svgDoc.querySelector("parsererror"), null);
       assert.equal(svgDoc.querySelector("image, text, use"), null);
+    }
+  }
+});
+
+test("vintage flourishes stay mirrored and keep their proportions on wider labels", async () => {
+  const { vintageFrameSvg } = await import("../src/utils/vintage_frames.ts");
+  for (const kind of ["rococo", "scroll-plaque", "royal-crest", "acanthus", "laurel-plaque", "fleur-scroll", "filigree", "rose-cartouche"]) {
+    const height = 360;
+    let standard;
+    for (const width of [600, 1080]) {
+      const parsed = await fabric.loadSVGFromString(vintageFrameSvg(kind, width, height));
+      const boxes = parsed.objects.filter((item) => item?.opacity > 0)
+        .map((item) => item.getBoundingRect())
+        .filter((box) => box.height < height / 4);
+      const top = boxes.filter((box) => box.top < height / 2);
+      const bottom = boxes.filter((box) => box.top > height / 2);
+      assert.ok(top.length > 0, kind);
+      assert.equal(top.length, bottom.length, kind);
+      standard ??= top;
+      for (const [i, box] of top.entries()) {
+        assert.ok(Math.abs(box.left - bottom[i].left) < 0.01, kind);
+        assert.ok(Math.abs(box.top + box.height + bottom[i].top - height) < 0.01, kind);
+        assert.ok(Math.abs(box.width - standard[i].width) < 0.01, kind);
+        assert.ok(Math.abs(box.height - standard[i].height) < 0.01, kind);
+      }
     }
   }
 });
@@ -254,10 +279,10 @@ test("saved serif designs load bundled fonts even inside a group", async () => {
 
 
 test("ornament compositions use independent illustrations and preserve asymmetric alignment", async () => {
-  assert.equal(ORNAMENT_DESIGNS.length, 9);
+  assert.equal(ORNAMENT_DESIGNS.length, 12);
   for (const collection of ["vintage", "artdeco", "cyber"]) {
-    assert.equal(ORNAMENT_DESIGNS.filter((item) => item.collection === collection).length, 3);
-    assert.equal(DECORATIVE_ORNAMENTS.filter((item) => item.collection === collection).length, collection === "vintage" ? 20 : collection === "artdeco" ? 12 : 6);
+    assert.equal(ORNAMENT_DESIGNS.filter((item) => item.collection === collection).length, collection === "artdeco" ? 6 : 3);
+    assert.equal(DECORATIVE_ORNAMENTS.filter((item) => item.collection === collection).length, collection === "vintage" ? 20 : collection === "artdeco" ? 18 : 6);
   }
   for (const entry of ORNAMENT_DESIGNS) for (const format of DESIGN_FORMATS) for (const language of ["en", "de"]) {
     const scene = designScene(entry.id, format, language);

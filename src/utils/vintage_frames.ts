@@ -48,46 +48,45 @@ const contours: Record<VintageFrameKind, string> = {
     "M 11 9 C 20 2 31 8 37 12 Q 43 16 46 7 C 48 0 52 0 54 7 Q 57 16 63 12 C 69 8 80 2 89 9 Q 98 16 91 27 C 100 34 100 66 91 73 Q 98 84 89 91 C 80 98 69 92 63 88 Q 57 84 54 93 C 52 100 48 100 46 93 Q 43 84 37 88 C 31 92 20 98 11 91 Q 2 84 9 73 C 0 66 0 34 9 27 Q 2 16 11 9 Z",
 };
 function mapped(d: string, x: number, y: number, width: number, height: number): string {
-  let coordinate = 0;
-  return d.replace(/-?\d+(?:\.\d+)?/g, (value) =>
-    n(++coordinate % 2 ? x + (Number(value) * width) / 100 : y + (Number(value) * height) / 100),
-  );
-}
-function mappedOriented(
-  d: string,
-  x: number,
-  y: number,
-  width: number,
-  height: number,
-  flipX = false,
-  flipY = false,
-): string {
+  // On wide stock, let the shoulders take up the extra space. The end caps
+  // and centre flourish keep the same proportions as on a standard label.
+  const baseWidth = Math.min(width, height * 1.6);
+  const extra = width - baseWidth;
   let coordinate = 0;
   return d.replace(/-?\d+(?:\.\d+)?/g, (value) => {
-    const horizontal = ++coordinate % 2 === 1;
     const point = Number(value);
-    return n(
-      horizontal
-        ? x + ((flipX ? 100 - point : point) * width) / 100
-        : y + ((flipY ? 100 - point : point) * height) / 100,
-    );
+    if (++coordinate % 2 === 0) return n(y + (point * height) / 100);
+    const fromEdge = Math.min(point, 100 - point);
+    const shoulder = Math.max(0, Math.min(1, (fromEdge - 14) / 24));
+    const distance = (fromEdge * baseWidth) / 100 + (shoulder * extra) / 2;
+    return n(x + (point > 50 ? width - distance : distance));
   });
 }
 const path = (d: string, stroke: number) =>
   `<path d="${d}" fill="none" stroke="#000" stroke-width="${n(stroke)}" stroke-linecap="round" stroke-linejoin="round"/>`;
 
-function scroll(x: number, y: number, width: number, height: number, stroke: number): string {
-  // Opposing curls finish toward the centre; the central text area stays clear.
-  return path(
-    mapped(
-      "M 5 75 C 0 45 10 10 24 28 C 40 50 25 90 17 62 C 13 46 26 35 30 53 C 40 58 49 20 62 32 C 77 50 83 83 95 49",
-      x,
-      y,
-      width,
-      height,
-    ),
-    stroke,
+// Reflect one drawing around the paper centre so both ends have identical spacing.
+function pairedBand(cx: number, cy: number, offset: number, scale: number, drawing: string): string {
+  return [1, -1]
+    .map(
+      (direction) =>
+        `<g transform="translate(${n(cx)} ${n(cy - direction * offset)}) scale(${scale} ${direction * scale})">${drawing}</g>`,
+    )
+    .join("");
+}
+
+function mirroredWing(drawing: string): string {
+  return drawing + `<g transform="scale(-1 1)">${drawing}</g>`;
+}
+
+function scroll(cx: number, cy: number, offset: number, width: number, stroke: number): string {
+  const scale = width / 100;
+  const wing = path(
+    "M -49 1 C -38 9 -23 -12 -13 -5 C -6 0 -12 7 -18 4 C -22 2 -19 -2 -16 0 M -12 -4 Q -7 0 -4 0",
+    stroke / scale,
   );
+  const diamond = '<path d="M 0 -4 L 4 0 L 0 4 L -4 0 Z" fill="#000"/>';
+  return pairedBand(cx, cy, offset, scale, mirroredWing(wing) + diamond);
 }
 
 const ornateKinds: readonly VintageFrameKind[] = [
@@ -108,22 +107,28 @@ function ornaments(
   height: number,
   stroke: number,
 ): string {
-  const wings: Record<string, string> = {
-    "royal-crest":
-      "M 2 73 C 15 93 21 22 34 49 C 44 71 30 94 27 73 C 25 60 38 58 39 72 M 7 70 C 19 66 21 10 32 26 C 41 39 28 55 24 38 M 32 50 C 39 42 41 32 43 20",
-    acanthus:
-      "M 2 77 C 19 88 18 28 34 46 C 44 59 34 83 28 69 C 24 59 34 54 37 62 M 11 65 C 7 45 18 27 24 38 C 29 47 21 55 17 47 M 28 47 C 26 24 35 12 39 26 C 42 36 35 43 33 35",
-    "laurel-plaque":
-      "M 2 77 C 19 77 27 30 43 20 M 8 72 C 12 62 17 56 21 57 M 22 50 C 25 39 29 32 33 31 M 34 31 C 36 20 40 17 44 15",
-    "fleur-scroll":
-      "M 2 78 C 13 83 20 34 31 45 C 43 57 31 86 27 68 C 25 59 35 53 37 62 M 11 65 C 7 46 19 19 27 30 C 34 39 25 51 21 43 M 31 44 C 40 44 44 32 41 22 C 37 12 32 20 36 26",
-    filigree:
-      "M 2 76 C 11 96 27 7 38 25 C 49 43 24 94 20 70 C 16 47 43 9 43 37 C 43 64 11 88 10 61 C 10 48 24 40 26 52 C 29 70 34 86 41 67 M 4 84 C 22 84 29 36 40 43",
-    "rose-cartouche":
-      "M 2 78 C 18 80 18 26 33 43 C 44 56 34 82 28 67 C 24 56 35 52 37 61 M 11 66 C 6 47 16 29 23 37 C 29 45 21 54 17 47 M 29 43 C 32 27 38 26 42 33",
-  };
-  const leaves =
-    "M 11 63 C 5 50 10 32 16 32 C 21 47 16 57 11 63 Z M 21 54 C 15 38 22 18 28 19 C 30 35 27 46 21 54 Z M 31 43 C 31 24 38 13 42 16 C 42 30 38 38 31 43 Z M 18 69 C 20 83 27 91 32 83 C 29 74 25 69 18 69 Z";
+  // The left spray spans x = -132 to -30. Reserve the middle for the emblem.
+  const scale = Math.min((width * 0.87) / 264, (height * 0.17) / 32);
+  const pen = (stroke * 0.55) / scale;
+  const vine = "M -131 8 Q -122 10 -114 7 L -106 5 L -101 3 L -91 0 Q -80 -4 -74 -4 L -65 -5 Q -48 -6 -32 5";
+  const leaves = `<path fill="#000" d="
+    M -114 7 Q -123 4 -124 -5 Q -113 -4 -114 7 Z
+    M -101 3 Q -111 -1 -108 -11 Q -98 -7 -101 3 Z
+    M -91 0 Q -92 -12 -78 -14 Q -80 -3 -91 0 Z
+    M -106 5 Q -96 3 -87 12 Q -99 15 -106 5 Z"/>`;
+  const tendril = "M -74 -4 C -68 -5 -64 10 -54 10 C -43 10 -43 -1 -51 0 C -57 1 -54 7 -51 5";
+  const curls =
+    "M -130 6 C -109 18 -86 -17 -65 -9 C -48 -2 -64 14 -76 6 C -86 -2 -73 -9 -69 -2 M -117 7 C -99 8 -90 -10 -105 -10 C -115 -10 -114 1 -107 -2 M -87 3 C -66 24 -49 -12 -31 1";
+  let wing = path(vine, pen) + leaves;
+  if (kind === "filigree") {
+    wing = path(curls, pen);
+  } else if (kind === "laurel-plaque") {
+    wing += `<path fill="#000" d="M -74 -4 Q -67 -16 -54 -12 Q -62 -4 -74 -4 Z M -65 -5 Q -52 -3 -49 8 Q -61 8 -65 -5 Z"/>`;
+  } else {
+    wing += path(tendril, pen);
+    if (kind === "royal-crest" || kind === "fleur-scroll") wing += path("M -65 -5 Q -54 -16 -38 -8", pen * 0.8);
+    if (kind === "acanthus") wing += '<path fill="#000" d="M -65 -5 Q -55 -17 -42 -11 Q -51 -4 -65 -5 Z"/>';
+  }
   // Emblems are paths rather than text or raster images, so they remain editable.
   const emblemPaths: Record<string, string> = {
     acanthus:
@@ -133,48 +138,20 @@ function ornaments(
     "fleur-scroll":
       "M 50 94 C 42 77 33 72 21 69 C 37 62 35 48 18 42 C 34 40 43 47 46 57 C 39 33 44 18 50 4 C 56 18 61 33 54 57 C 57 47 66 40 82 42 C 65 48 63 62 79 69 C 67 72 58 77 50 94 Z M 34 70 L 66 70",
     filigree:
-      "M 50 61 C 15 6 8 25 18 43 C 35 72 80 30 82 24 C 94 5 60 17 50 61 C 37 95 67 95 50 61 M 50 61 C 75 13 96 48 74 63 C 53 77 12 31 18 24 M 24 72 C 40 85 60 85 76 72",
+      "M 50 10 C 12 40 14 64 30 64 C 52 64 38 31 16 42 C 1 50 16 83 50 90 C 84 83 99 50 84 42 C 62 31 48 64 70 64 C 86 64 88 40 50 10 Z M 50 34 L 60 54 L 50 74 L 40 54 Z",
   };
-  const bandH = height * 0.18;
-  const band = (top: number, invert: boolean) => {
-    let body = "";
-    for (const mirror of [false, true]) {
-      body += path(
-        mappedOriented(wings[kind], x + width * 0.05, top, width * 0.9, bandH, mirror, invert),
-        stroke * 0.6,
-      );
-      if (kind !== "filigree")
-        body += `<path d="${mappedOriented(leaves, x + width * 0.05, top, width * 0.9, bandH, mirror, invert)}" fill="#000" stroke="none"/>`;
-    }
-    const emblemW = Math.min(width * 0.21, bandH * 1.8);
-    const emblemX = x + (width - emblemW) / 2;
-    if (kind === "royal-crest" && invert) {
-      body += path(
-        mappedOriented(
-          "M 50 12 C 34 34 19 18 23 42 C 27 62 45 49 50 83 C 55 49 73 62 77 42 C 81 18 66 34 50 12 Z M 50 26 L 50 68",
-          emblemX,
-          top,
-          emblemW,
-          bandH,
-          false,
-          invert,
-        ),
-        stroke * 0.6,
-      );
-    } else if (kind === "royal-crest" || kind === "rose-cartouche") {
-      const device = DECORATIVE_ORNAMENTS.find(
-        (item) => item.id === (kind === "royal-crest" ? "crown-finial" : "rose-medallion"),
-      )!;
-      const [, , vw, vh] = device.viewBox.split(" ").map(Number);
-      const scale = Math.min(emblemW / vw, bandH / vh);
-      const drawing = device.svg.replace(/<svg[^>]*>/, "").replace(/<\/svg>$/, "");
-      body += `<g transform="translate(${n(x + width / 2 - (vw * scale) / 2)} ${n(top + (invert ? bandH : 0))}) scale(${n(scale)} ${n(invert ? -scale : scale)})" fill="none" stroke="#000" stroke-width="${n((stroke * 0.55) / scale)}" stroke-linecap="round" stroke-linejoin="round">${drawing}</g>`;
-    } else {
-      body += path(mappedOriented(emblemPaths[kind], emblemX, top, emblemW, bandH, false, invert), stroke * 0.6);
-    }
-    return body;
-  };
-  return band(y + height * 0.025, false) + band(y + height * 0.795, true);
+  let emblem: string;
+  if (kind === "royal-crest" || kind === "rose-cartouche") {
+    const id = kind === "royal-crest" ? "crown-finial" : "rose-medallion";
+    const device = DECORATIVE_ORNAMENTS.find((item) => item.id === id)!;
+    const [, , vw, vh] = device.viewBox.split(" ").map(Number);
+    const fit = Math.min(48 / vw, 32 / vh);
+    const drawing = device.svg.replace(/<svg[^>]*>/, "").replace(/<\/svg>$/, "");
+    emblem = `<g transform="scale(${fit}) translate(${-vw / 2} ${-vh / 2})" fill="none" stroke="#000" stroke-width="${pen / fit}" stroke-linecap="round" stroke-linejoin="round">${drawing}</g>`;
+  } else {
+    emblem = path(mapped(emblemPaths[kind], -16, -16, 32, 32), pen);
+  }
+  return pairedBand(x + width / 2, y + height / 2, height * 0.38, scale, mirroredWing(wing) + emblem);
 }
 
 function circular(kind: VintageFrameKind, w: number, h: number, margin: number, stroke: number, gap: number): string {
@@ -192,10 +169,7 @@ function circular(kind: VintageFrameKind, w: number, h: number, margin: number, 
   };
   let result = ring(radius, stroke) + ring(radius - gap, stroke * 0.45);
   if (kind === "scroll-plaque" || kind === "rococo") {
-    const sw = radius * 0.45,
-      sh = radius * 0.12;
-    result += scroll(cx - sw / 2, cy - radius * 0.76, sw, sh, stroke * 0.43);
-    result += `<g transform="translate(${n(w)} ${n(h)}) rotate(180)">${scroll(cx - sw / 2, cy - radius * 0.76, sw, sh, stroke * 0.43)}</g>`;
+    result += scroll(cx, cy, radius * 0.7, radius * 0.55, stroke * 0.43);
   } else if (!(ornateKinds as readonly string[]).includes(kind)) {
     const y = cy - radius * 0.77;
     result += path(
@@ -208,7 +182,7 @@ function circular(kind: VintageFrameKind, w: number, h: number, margin: number, 
     );
   }
   if ((ornateKinds as readonly string[]).includes(kind)) {
-    result += ornaments(kind, cx - radius * 0.55, cy - radius * 0.83, radius * 1.1, radius * 1.66, stroke);
+    result += ornaments(kind, cx - radius * 0.68, cy - radius * 0.83, radius * 1.36, radius * 1.66, stroke * 0.78);
   }
   return result;
 }
@@ -254,11 +228,7 @@ export function vintageFrameSvg(
       drawing += ornaments(kind, margin, margin, boxW, boxH, stroke);
     }
     if (kind === "scroll-plaque" || kind === "rococo") {
-      const sw = boxW * 0.26,
-        sh = Math.min(boxH * 0.09, unit * 0.07);
-      const y = margin + boxH * 0.125;
-      drawing += scroll(w / 2 - sw / 2, y, sw, sh, stroke * 0.43);
-      drawing += `<g transform="translate(${n(w)} ${n(h)}) rotate(180)">${scroll(w / 2 - sw / 2, y, sw, sh, stroke * 0.43)}</g>`;
+      drawing += scroll(w / 2, h / 2, boxH * 0.34, Math.min(boxW * 0.32, unit * 0.35), stroke * 0.43);
     } else if (kind === "ribbon-plaque") {
       const dots = (y: number) =>
         [-1, 0, 1]

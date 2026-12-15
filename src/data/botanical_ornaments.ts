@@ -11,45 +11,86 @@ export type BotanicalOrnament = {
   svg: string;
 };
 
-const ornament = (id: string, name: string, drawing: string): BotanicalOrnament => ({
+const plantKeywords: Record<string, string> = {
+  "olive-sprig": "olive olives olive branch twig botanical olive zweig olivenzweig pflanze blatt",
+  "lavender-stem": "lavender lavender stem botanical lavendel stiel blume pflanze",
+  "rosemary-sprig": "rosemary rosmarin herb needle leaves sprig kräuter nadeln zweig",
+  "citrus-branch": "citrus lemon orange fruit branch zitrus zitrone orange frucht zweig",
+  "wildflower-spray": "wildflower meadow flowers floral spray wildblume wiese blumen blüten blumenstrauß",
+  "floral-corner": "floral corner flowers ornament blumenecke blumen ecke ornament",
+  "artisan-leaf": "leaf branch botanical artisan leaves blatt zweig botanisch blätter",
+  "fern-frond": "fern frond botanical fiddlehead farn wedel pflanze",
+  "eucalyptus-stem": "eucalyptus stem leaves eucalyptus eukalyptus blätter zweig",
+  "berry-branch": "berry branch berries botanical beeren zweig beere",
+  "poppy-stem": "poppy flower stem botanical mohn mohnblume stiel",
+  "chamomile-sprig": "chamomile daisy flower wildflower kamille margerite blüte",
+  "fern-corner": "fern corner botanical farn ecke wedel ornament",
+  "asymmetric-side-spray": "asymmetric side sprig botanical floral seitenzweig blatt",
+  "laurel-arc": "laurel branch leaves wreath lorbeer kranz blätter",
+  "cosmos-stem": "cosmos flower stem wildflower kosmee blume stiel",
+  "seedhead-grass": "seedhead grass botanical meadow samenstand gras wiese",
+};
+
+const ornament = (
+  id: string,
+  name: string,
+  drawing: string,
+  keywords = plantKeywords[id] ?? "botanical plant pflanze floral blume",
+): BotanicalOrnament => ({
   id,
   name,
-  keywords:
-    {
-      "olive-sprig": "olive olives olive branch twig botanical olive zweig olivenzweig pflanze blatt",
-      "lavender-stem": "lavender lavender stem botanical lavendel stiel blume pflanze",
-      "rosemary-sprig": "rosemary rosmarin herb needle leaves sprig kräuter nadeln zweig",
-      "citrus-branch": "citrus lemon orange fruit branch zitrus zitrone orange frucht zweig",
-      "wildflower-spray": "wildflower meadow flowers floral spray wildblume wiese blumen blüten blumenstrauß",
-      "floral-corner": "floral corner flowers ornament blumenecke blumen ecke ornament",
-      "artisan-leaf": "leaf branch botanical artisan leaves blatt zweig botanisch blätter",
-      "fern-frond": "fern frond botanical fiddlehead farn wedel pflanze",
-      "eucalyptus-stem": "eucalyptus stem leaves eucalyptus eukalyptus blätter zweig",
-      "berry-branch": "berry branch berries botanical beeren zweig beere",
-      "poppy-stem": "poppy flower stem botanical mohn mohnblume stiel",
-      "chamomile-sprig": "chamomile daisy flower wildflower kamille margerite blüte",
-      "fern-corner": "fern corner botanical farn ecke wedel ornament",
-      "asymmetric-side-spray": "asymmetric side sprig botanical floral seitenzweig blatt",
-      "laurel-arc": "laurel branch leaves wreath lorbeer kranz blätter",
-      "cosmos-stem": "cosmos flower stem wildflower kosmee blume stiel",
-      "seedhead-grass": "seedhead grass botanical meadow samenstand gras wiese",
-    }[id] ?? "botanical plant pflanze floral blume",
+  keywords,
   viewBox: "0 0 124 160",
   svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 124 160" fill="none" stroke="#000" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">${drawing}</svg>`,
 });
+
+const crop = (id: string, name: string, keywords: string, drawing: string) =>
+  ornament(
+    id,
+    name,
+    `<g stroke-width="2">${drawing}</g>`,
+    `garden crop seed seeds plant botanical vegetable vegetables garten samen saatgut pflanze gemüse ${keywords}`,
+  );
+
+// Draw each blade from its stem node to its tip, with the controls perpendicular to the blade.
+function leaf(x: number, y: number, tipX: number, tipY: number, width: number, vein = true): string {
+  const dx = tipX - x;
+  const dy = tipY - y;
+  const length = Math.hypot(dx, dy);
+  const point = (along: number, across: number) =>
+    `${(x + dx * along - (dy * across) / length).toFixed(2)} ${(y + dy * along + (dx * across) / length).toFixed(2)}`;
+  const outline = `M${x} ${y} C${point(0.28, width)} ${point(0.7, width * 0.8)} ${tipX} ${tipY}
+    C${point(0.68, -width * 0.6)} ${point(0.3, -width * 0.72)} ${x} ${y}Z`;
+  const midrib = vein ? `<path d="M${x} ${y} Q${point(0.35, width * 0.16)} ${point(0.76, 0)}" stroke-width="1"/>` : "";
+  return `<path d="${outline}" fill="#fff"/>${midrib}`;
+}
+
+function blossom(x: number, y: number, radius: number, petals: number): string {
+  const petal =
+    petals === 8 ? "M0 0 C-.34 -.58 -.23 -1 0 -1 S.34 -.58 0 0Z" : "M0 0 C-.62 -.5 -.29 -1 0 -1 S.62 -.5 0 0Z";
+  const ring = Array.from(
+    { length: petals },
+    (_, i) => `<path transform="rotate(${(i * 360) / petals})" d="${petal}"/>`,
+  );
+  return `<g transform="translate(${x} ${y}) scale(${radius})" fill="#fff" stroke-width="${1.45 / radius}">
+    ${ring.join("")}<circle r=".24" fill="#000"/></g>`;
+}
 
 export const BOTANICAL_ORNAMENTS: BotanicalOrnament[] = [
   ornament(
     "olive-sprig",
     "Olive sprig",
     `
-    <path d="M59 148C58 126 63 111 60 93C57 74 48 56 34 39"/>
-    <path d="M60 105C70 91 82 83 96 78M58 91C48 80 38 73 26 68M60 121C72 111 82 106 94 104M57 77C67 66 76 60 86 57M51 65C43 53 35 47 26 43"/>
-    <path d="M93 78C83 74 76 77 72 86C81 88 89 85 93 78ZM27 68C35 63 42 65 47 73C39 77 31 75 27 68ZM92 104C84 99 77 101 72 109C79 113 88 111 92 104ZM85 57C77 52 70 54 66 62C73 66 81 64 85 57ZM27 43C35 40 41 43 44 51C37 54 30 51 27 43Z" fill="#fff"/>
-    <path d="M74 84C79 82 85 80 91 79M30 69C35 69 40 71 44 73M74 108C79 106 85 105 90 104M68 61C73 59 78 58 83 57M30 45C35 46 39 48 42 50"/>
-    <ellipse cx="48" cy="57" rx="2.2" ry="3.2" transform="rotate(-35 48 57)" fill="#fff"/>
-    <ellipse cx="67" cy="70" rx="2.2" ry="3.2" transform="rotate(33 67 70)" fill="#fff"/>
-    <ellipse cx="67" cy="96" rx="2.2" ry="3.2" transform="rotate(28 67 96)" fill="#fff"/>
+    <path d="M57 148Q56 135 58 123L60 112Q63 102 63 92L62 78Q61 68 57 58L49 43L42 34
+     M60 112L70 105L79 101M62 78L72 67L79 62M49 43L58 35M58 123L47 112M63 92L55 86L47 82M57 58L43 54"/>
+    ${leaf(42, 34, 22, 12, 7)}${leaf(58, 35, 81, 12, 7)}
+    ${leaf(43, 54, 13, 39, 7)}${leaf(79, 62, 107, 39, 8)}
+    ${leaf(47, 82, 16, 67, 8)}${leaf(79, 101, 111, 85, 8)}
+    ${leaf(47, 112, 20, 94, 7)}
+    <path d="M72 67L81 72M55 86L50 93M70 105L78 111"/>
+    <ellipse cx="85" cy="74" rx="6" ry="4" fill="#fff"/>
+    <ellipse cx="49" cy="97" rx="5" ry="6" fill="#fff"/>
+    <ellipse cx="81" cy="115" rx="5" ry="6" fill="#fff"/>
   `,
   ),
 
@@ -57,12 +98,13 @@ export const BOTANICAL_ORNAMENTS: BotanicalOrnament[] = [
     "lavender-stem",
     "Lavender stem",
     `
-    <path d="M58 149C62 121 57 95 61 68C63 52 67 37 72 22"/>
-    <path d="M59 125C50 117 43 110 38 101M60 112C68 105 74 98 78 89M60 96C51 89 46 82 43 74M62 81C69 75 74 68 77 61"/>
-    <path d="M72 24C66 20 66 15 71 11C76 14 77 19 72 24ZM68 32C61 30 59 25 63 20C69 22 71 27 68 32ZM74 39C68 35 69 30 74 27C79 31 79 36 74 39ZM66 47C60 43 61 38 66 35C72 38 72 43 66 47ZM72 54C66 51 67 45 72 43C77 46 77 51 72 54ZM63 61C58 57 59 52 64 49C69 53 68 58 63 61ZM70 68C64 66 64 60 69 58C75 61 75 65 70 68Z" fill="#fff"/>
-    <path d="M70 22L72 16M65 29L65 24M73 37L74 32M64 44L65 39M71 52L72 47M62 58L63 54M69 66L70 62"/>
-    <path d="M39 102C43 105 47 110 50 115M77 90C73 95 68 100 63 104M44 75C48 79 52 84 55 88M76 62C73 67 69 71 64 75"/>
-    <path d="M50 115C42 114 37 109 38 101C46 103 50 108 50 115ZM63 104C64 96 70 91 78 89C78 97 72 102 63 104ZM55 88C47 87 43 82 43 74C51 76 55 81 55 88ZM64 75C65 68 70 63 77 61C77 68 72 73 64 75Z" fill="#fff"/>
+    <path d="M55 149Q58 139 59 130L59 115L60 98L61 79L64 61L67 45L70 29L71 22"/>
+    ${leaf(59, 115, 31, 86, 6)}${leaf(59, 130, 88, 96, 6)}
+    ${leaf(61, 79, 43, 57, 5)}${leaf(60, 98, 84, 71, 5)}
+    ${leaf(64, 61, 51, 43, 6, false)}${leaf(64, 61, 81, 47, 6, false)}
+    ${leaf(67, 45, 56, 28, 6, false)}${leaf(67, 45, 83, 31, 6, false)}
+    ${leaf(70, 29, 60, 14, 5, false)}${leaf(70, 29, 84, 16, 5, false)}
+    ${leaf(71, 22, 74, 5, 5, false)}
   `,
   ),
 
@@ -86,20 +128,12 @@ export const BOTANICAL_ORNAMENTS: BotanicalOrnament[] = [
     "wildflower-spray",
     "Wildflower spray",
     `
-    <path d="M58 148C58 128 55 112 48 96C41 80 33 69 24 59M58 137C68 119 75 102 81 84C85 72 88 58 88 44M55 119C43 111 31 105 17 102M68 116C80 109 94 105 106 104M48 96C55 89 61 81 65 73"/>
-    <path d="M17 102C13 97 14 91 19 89C23 94 22 99 17 102ZM106 104C104 98 107 93 112 92C115 97 112 102 106 104ZM65 73C61 68 62 62 67 60C71 65 70 70 65 73Z" fill="#fff"/>
-    <path d="M25 57L22 48M87 42L89 33M18 100L18 93M105 102L111 96M65 71L66 64"/>
-    <path d="M35 78C30 73 31 67 36 64C41 68 40 74 35 78Z" fill="#fff"/>
-    <path d="M35 75L36 68M81 94C76 90 77 84 82 81C87 85 86 91 81 94Z" fill="#fff"/>
-    <path d="M81 91L82 85M32 107C27 101 28 96 34 94C38 99 37 104 32 107Z" fill="#fff"/>
-    <path d="M33 104L33 97M91 111C87 106 89 101 95 100C98 105 96 109 91 111Z" fill="#fff"/>
-    <path d="M92 108L94 103"/>
-    <path d="M16 90C13 85 16 81 21 81C24 86 22 90 17 92C13 90 11 86 14 82C18 83 19 86 17 90ZM112 93C113 88 117 86 121 89C121 94 117 97 112 96C109 93 109 89 112 86C116 87 117 90 114 94ZM66 61C63 56 66 52 71 52C74 56 72 61 67 63C63 61 61 57 64 53C68 54 69 57 67 61Z" fill="#fff"/>
-    <circle cx="17" cy="87" r="1.35" fill="#000" stroke="none"/><circle cx="114" cy="91" r="1.35" fill="#000" stroke="none"/><circle cx="67" cy="57" r="1.35" fill="#000" stroke="none"/>
-    <path d="M22 44C20 39 21 35 24 34C28 37 28 41 24 44C29 42 33 43 34 46C31 50 27 50 24 46C26 51 25 55 22 56C18 53 18 49 22 46C17 48 13 47 12 44C15 40 19 40 22 44Z" fill="#fff"/>
-    <circle cx="22.5" cy="45" r="1.45" fill="#000" stroke="none"/>
-    <path d="M89 27C86 23 86 19 89 17C93 19 94 23 91 27C95 24 99 24 101 27C99 31 95 32 91 29C94 33 94 37 91 39C87 37 86 33 89 29C85 32 81 32 79 29C81 25 85 24 89 27Z" fill="#fff"/>
-    <circle cx="90" cy="28" r="1.45" fill="#000" stroke="none"/>
+    <path d="M57 148L57 130Q56 117 54 108Q51 90 43 75Q35 60 23 47
+     M57 130Q63 118 67 107L74 87Q81 64 84 30M54 108Q38 95 19 96M74 87Q94 77 103 61M43 75Q55 57 51 24"/>
+    ${leaf(54, 108, 32, 115, 6)}${leaf(74, 87, 68, 61, 5)}
+    ${leaf(43, 75, 18, 68, 6)}${leaf(67, 107, 99, 94, 7)}
+    ${blossom(23, 47, 12, 5)}${blossom(84, 30, 15, 5)}${blossom(51, 24, 10, 5)}
+    ${blossom(19, 96, 8, 5)}${blossom(103, 61, 9, 5)}
   `,
   ),
 
@@ -107,14 +141,12 @@ export const BOTANICAL_ORNAMENTS: BotanicalOrnament[] = [
     "floral-corner",
     "Paired floral corner",
     `
-    <path d="M14 146C15 116 25 93 45 74C60 60 78 49 105 42M15 146C43 145 66 138 83 122C99 107 108 88 112 59"/>
-    <path d="M33 91C24 83 23 73 30 65C40 71 42 81 33 91ZM51 70C46 59 50 50 60 46C66 56 63 65 51 70ZM78 54C78 43 85 36 96 37C97 48 90 54 78 54ZM83 122C72 117 68 108 73 98C84 101 88 111 83 122ZM103 94C92 91 87 82 91 72C102 74 107 84 103 94ZM109 68C100 62 98 52 104 43C114 49 116 59 109 68Z" fill="#fff"/>
-    <path d="M34 87C32 79 31 73 31 68M53 67C54 60 57 54 60 49M80 51C85 45 90 41 94 39M80 119C77 111 76 105 75 101M100 91C97 84 95 79 94 75M108 65C106 57 105 51 105 46"/>
-    <path d="M34 91C44 92 52 90 58 85M51 70C59 75 64 81 67 88M78 54C81 63 81 71 79 78M83 122C91 122 98 120 104 115M103 94C109 97 113 102 116 108M109 68C115 74 118 80 119 87"/>
-    <path d="M58 85C54 77 57 69 65 66C71 73 69 81 62 86C54 88 48 84 47 76C54 74 60 78 62 86Z" fill="#fff"/>
-    <path d="M64 70C63 76 62 81 61 85M62 86C57 82 53 79 50 77M64 84C66 79 67 75 67 70"/>
-    <path d="M104 115C103 108 107 103 114 103C117 110 113 115 106 117C100 116 97 111 99 105C105 106 108 111 106 117Z" fill="#fff"/>
-    <path d="M101 108L106 115M105 113L113 106"/>
+    <path d="M12 146Q13 123 20 100Q27 77 42 57Q57 37 78 28
+     M12 146Q43 145 65 134Q87 123 100 101M20 100Q42 95 52 79"/>
+    ${leaf(20, 100, 10, 70, 7)}${leaf(42, 57, 39, 26, 8)}
+    ${leaf(65, 134, 48, 110, 7)}${leaf(65, 134, 95, 140, 7)}
+    ${leaf(78, 28, 106, 13, 6)}${leaf(78, 28, 100, 47, 7)}
+    ${blossom(52, 79, 14, 5)}${blossom(100, 101, 15, 5)}
   `,
   ),
 
@@ -122,15 +154,10 @@ export const BOTANICAL_ORNAMENTS: BotanicalOrnament[] = [
     "artisan-leaf",
     "Artisan leaf branch",
     `
-    <path d="M18 132C38 122 50 108 58 90C67 69 75 47 101 28M39 116C32 104 27 93 26 79M55 96C45 85 39 73 38 59M67 70C79 69 91 65 101 57M78 52C70 42 66 31 68 20"/>
-    <path d="M26 79C18 73 17 63 23 56C32 62 34 71 26 79ZM38 59C30 52 30 42 37 35C46 42 46 51 38 59ZM101 57C100 47 106 40 116 40C118 50 112 57 102 59ZM68 24C60 18 61 10 68 5C76 10 77 18 68 24Z" fill="#fff"/>
-    <path d="M26 76C25 69 24 64 24 59M38 56C37 48 37 43 38 39M103 56C108 51 111 47 114 43M68 21C67 16 67 12 68 8"/>
-    <path d="M39 116C49 117 57 115 63 110M55 96C64 100 71 104 77 111M67 70C69 81 68 90 64 98M78 52C88 52 97 50 105 46"/>
-    <path d="M63 110C59 102 62 94 70 91C76 99 74 106 67 111C59 113 53 109 52 101C59 99 65 103 67 111Z" fill="#fff"/>
-    <path d="M68 95C67 101 67 106 66 110M65 109C61 105 58 103 55 102M68 108C71 103 72 99 72 95"/>
-    <path d="M77 111C79 103 86 99 94 102C93 111 87 116 78 114C72 109 72 102 77 97C84 101 85 108 78 114Z" fill="#fff"/>
-    <path d="M77 101C78 105 78 110 78 113M80 110C84 106 88 104 92 103"/>
-    <path d="M51 105C46 109 41 112 36 114M60 88C56 83 52 78 49 72M72 61C78 58 85 56 92 54"/>
+    <path d="M16 148Q33 135 46 117Q59 99 68 78Q77 57 79 36"/>
+    ${leaf(46, 117, 15, 79, 12)}${leaf(46, 117, 93, 106, 12)}
+    ${leaf(68, 78, 39, 38, 12)}${leaf(68, 78, 111, 54, 12)}
+    ${leaf(79, 36, 95, 7, 9)}
   `,
   ),
 
@@ -138,11 +165,14 @@ export const BOTANICAL_ORNAMENTS: BotanicalOrnament[] = [
     "fern-frond",
     "Fern frond",
     `
-    <path d="M27 150C43 132 58 116 70 97C83 76 91 53 93 29C94 21 93 14 92 8"/>
-    <path d="M38 137C29 136 20 132 13 125C23 122 33 125 40 132ZM43 132C36 123 31 114 29 104C39 109 45 118 47 128ZM49 124C40 119 32 112 26 103C37 104 46 110 53 120ZM53 119C47 109 43 99 43 89C52 96 57 105 57 115ZM58 110C48 103 42 95 38 85C49 89 57 97 62 107ZM63 101C56 91 53 81 54 71C62 79 67 88 67 98ZM68 92C61 83 58 73 59 63C68 70 73 79 73 89ZM74 80C69 70 67 60 69 50C77 58 80 67 79 77ZM80 67C76 57 76 47 79 38C86 47 88 56 85 65ZM85 53C83 43 84 34 88 25C94 34 95 43 90 52Z" fill="#fff"/>
-    <path d="M40 134L16 127M45 128L31 107M51 120L29 106M56 114L45 92M61 107L41 88M66 98L56 74M72 89L61 66M78 77L71 53M84 65L81 41M90 52L90 29" stroke-width="1.05"/>
-    <path d="M92 10C87 7 87 3 91 1C96 4 96 8 92 10Z" fill="#fff"/><path d="M92 8L92 3" stroke-width="1"/>
-    <path d="M28 149C24 153 20 156 16 158M35 141L30 153" stroke-width="1"/>
+    <path d="M21 150Q32 138 42 123L54 104L65 85L74 66L81 48L85 31"/>
+    ${leaf(42, 123, 9, 105, 6, false)}${leaf(42, 123, 83, 119, 6, false)}
+    ${leaf(54, 104, 19, 80, 7, false)}${leaf(54, 104, 99, 96, 7, false)}
+    ${leaf(65, 85, 34, 57, 7, false)}${leaf(65, 85, 108, 74, 7, false)}
+    ${leaf(74, 66, 50, 37, 6, false)}${leaf(74, 66, 111, 52, 6, false)}
+    ${leaf(81, 48, 65, 21, 5, false)}${leaf(81, 48, 110, 32, 5, false)}
+    ${leaf(85, 31, 77, 11, 4, false)}${leaf(85, 31, 106, 14, 4, false)}
+    ${leaf(85, 31, 91, 5, 4, false)}
   `,
   ),
 
@@ -150,13 +180,17 @@ export const BOTANICAL_ORNAMENTS: BotanicalOrnament[] = [
     "eucalyptus-stem",
     "Eucalyptus stem",
     `
-    <path d="M58 150C62 127 59 106 64 86C69 64 79 43 94 18"/>
-    <path d="M61 126C51 119 42 113 34 108M62 112C73 106 84 101 94 95M63 96C52 90 44 83 38 76M67 80C78 77 87 71 95 64M73 62C64 56 58 49 54 42M81 45C89 41 96 35 101 29"/>
-    <circle cx="30" cy="105" r="6.8" fill="#fff"/><circle cx="99" cy="92" r="6.8" fill="#fff"/>
-    <circle cx="34" cy="73" r="6.7" fill="#fff"/><circle cx="101" cy="61" r="6.8" fill="#fff"/>
-    <circle cx="50" cy="38" r="6.6" fill="#fff"/><circle cx="108" cy="26" r="6.6" fill="#fff"/>
-    <path d="M25 108L35 102M95 95L103 89M29 76L39 70M97 64L105 58M46 41L54 35M104 29L112 23" stroke-width=".95"/>
-    <path d="M60 137C52 133 47 129 44 123M61 121C70 117 76 112 80 107" stroke-width="1.1"/>
+    <path d="M51 148Q50 136 52 121L55 103L59 86L64 68L70 51L76 35L83 19
+     M52 121L30 114M55 103L82 100M59 86L33 76M64 68L91 61M70 51L49 37"/>
+    <g fill="#fff">
+      <ellipse cx="25" cy="112" rx="15" ry="12"/>
+      <ellipse cx="88" cy="99" rx="16" ry="13"/>
+      <ellipse cx="29" cy="74" rx="16" ry="14"/>
+      <ellipse cx="96" cy="59" rx="14" ry="12"/>
+      <ellipse cx="46" cy="35" rx="12" ry="13"/>
+      <ellipse cx="84" cy="18" rx="10" ry="11"/>
+    </g>
+    <path d="M40 116L25 112M72 101L88 99M44 80L29 74M83 64L96 59M56 43L46 35M80 28L84 18" stroke-width="1"/>
   `,
   ),
 
@@ -164,14 +198,17 @@ export const BOTANICAL_ORNAMENTS: BotanicalOrnament[] = [
     "berry-branch",
     "Berry branch",
     `
-    <path d="M26 145C41 125 53 106 62 85C70 66 78 45 95 20M54 103C43 95 32 88 21 82M65 79C78 77 91 77 105 80M75 55C64 47 55 39 48 29M84 38C92 37 101 38 111 42"/>
-    <path d="M21 82C20 74 25 68 33 68C37 76 33 82 26 84C24 84 22 83 21 82ZM105 80C105 72 111 67 119 69C121 77 117 83 110 84C108 83 106 82 105 80ZM48 29C48 22 53 17 61 18C64 26 60 31 53 32C51 32 49 31 48 29ZM111 42C114 35 119 33 123 38C123 46 120 50 114 48C112 47 111 45 111 42Z" fill="#fff"/>
-    <path d="M30 83L25 72M110 81L116 73M55 31L51 22M115 44L123 39" stroke-width="1"/>
-    <path d="M60 88C51 81 47 73 49 63C59 66 64 74 62 84M72 65C80 56 89 54 98 59C92 68 83 70 74 67M39 122C31 119 25 113 23 104C33 104 40 110 41 119" fill="#fff"/>
-    <path d="M57 83L51 67M75 65L94 60M37 117L26 107" stroke-width="1"/>
-    <path d="M94 20C96 15 99 12 103 10M103 21C108 17 113 16 117 18" stroke-width="1.2"/>
-    <circle cx="101" cy="10" r="5.1" fill="#fff"/><circle cx="112" cy="17" r="5" fill="#fff"/><circle cx="118" cy="28" r="5" fill="#fff"/><circle cx="106" cy="31" r="5" fill="#fff"/>
-    <circle cx="101" cy="10" r="1.1"/><circle cx="112" cy="17" r="1.1"/><circle cx="118" cy="28" r="1.1"/><circle cx="106" cy="31" r="1.1"/>
+    <path d="M23 148Q39 127 49 105Q59 83 66 61L74 36
+     M49 105Q33 90 23 70M66 61Q47 52 39 34M74 36L67 17M74 36L90 18M74 36L103 40
+     M49 105Q72 88 95 97M95 97L108 80M95 97L106 110M95 97L85 116"/>
+    ${leaf(49, 105, 14, 114, 9)}${leaf(66, 61, 99, 57, 8)}
+    ${leaf(39, 34, 13, 27, 7)}${leaf(39, 34, 43, 10, 7)}
+    ${leaf(23, 70, 33, 49, 6)}
+    <g fill="#fff">
+      <circle cx="67" cy="17" r="9"/><circle cx="90" cy="18" r="8"/><circle cx="103" cy="40" r="8"/>
+      <circle cx="108" cy="80" r="7"/><circle cx="106" cy="110" r="9"/><circle cx="85" cy="116" r="8"/>
+    </g>
+    <path d="M65 13h2M89 14h2M103 36h2M108 77h1M107 113h2M83 119h2"/>
   `,
   ),
 
@@ -179,7 +216,7 @@ export const BOTANICAL_ORNAMENTS: BotanicalOrnament[] = [
     "poppy-stem",
     "Poppy stem",
     `
-    <path d="M58 150C60 127 58 108 63 89C66 76 69 67 73 58M61 117C51 111 44 104 39 95M62 102C71 97 78 90 83 82"/>
+    <path d="M52 150Q57 136 58 118Q59 108 61 100Q65 78 73 58M58 118Q48 114 41 94M61 100Q74 96 85 81"/>
     <path d="M39 95C30 97 24 92 24 84C33 81 39 85 41 92C44 84 51 82 57 86C55 95 49 98 42 95C47 101 46 108 40 112C33 107 33 101 39 95Z" fill="#fff"/>
     <path d="M27 87C34 88 39 91 42 95M54 88L42 95M40 108L41 96" stroke-width="1"/>
     <path d="M83 82C74 82 69 76 71 68C80 67 85 72 85 79C89 71 96 69 102 74C99 82 93 85 86 82C91 88 89 95 82 98C76 92 77 86 83 82Z" fill="#fff"/>
@@ -187,7 +224,6 @@ export const BOTANICAL_ORNAMENTS: BotanicalOrnament[] = [
     <path d="M73 58C67 52 64 45 67 39C71 34 78 34 83 38C87 33 94 34 97 40C103 39 108 44 107 50C103 56 96 57 90 54C85 60 78 61 73 58Z" fill="#fff"/>
     <path d="M72 55C78 52 84 51 90 52C95 48 99 46 104 46M79 56L76 39M91 53L94 38" stroke-width="1"/>
     <circle cx="89" cy="49" r="3.1" fill="#fff"/><circle cx="89" cy="49" r="1"/>
-    <path d="M57 149C52 153 48 156 44 158" stroke-width="1.2"/>
   `,
   ),
 
@@ -195,14 +231,11 @@ export const BOTANICAL_ORNAMENTS: BotanicalOrnament[] = [
     "chamomile-sprig",
     "Chamomile sprig",
     `
-    <path d="M61 149C58 128 59 111 62 94C64 79 65 64 62 49M61 120C49 115 39 109 31 101M61 110C72 105 82 98 90 88M62 83C51 78 43 71 37 62M64 70C74 65 81 58 87 49"/>
-    <g fill="#fff" stroke="#000" stroke-width="1.2">
-      <ellipse cx="34" cy="96" rx="2" ry="6"/><ellipse cx="34" cy="96" rx="2" ry="6" transform="rotate(45 34 101)"/><ellipse cx="34" cy="96" rx="2" ry="6" transform="rotate(90 34 101)"/><ellipse cx="34" cy="96" rx="2" ry="6" transform="rotate(135 34 101)"/><ellipse cx="34" cy="96" rx="2" ry="6" transform="rotate(180 34 101)"/><ellipse cx="34" cy="96" rx="2" ry="6" transform="rotate(225 34 101)"/><ellipse cx="34" cy="96" rx="2" ry="6" transform="rotate(270 34 101)"/><ellipse cx="34" cy="96" rx="2" ry="6" transform="rotate(315 34 101)"/><circle cx="34" cy="101" r="3.4"/>
-      <ellipse cx="91" cy="83" rx="1.8" ry="5.5"/><ellipse cx="91" cy="83" rx="1.8" ry="5.5" transform="rotate(45 91 88)"/><ellipse cx="91" cy="83" rx="1.8" ry="5.5" transform="rotate(90 91 88)"/><ellipse cx="91" cy="83" rx="1.8" ry="5.5" transform="rotate(135 91 88)"/><ellipse cx="91" cy="83" rx="1.8" ry="5.5" transform="rotate(180 91 88)"/><ellipse cx="91" cy="83" rx="1.8" ry="5.5" transform="rotate(225 91 88)"/><ellipse cx="91" cy="83" rx="1.8" ry="5.5" transform="rotate(270 91 88)"/><ellipse cx="91" cy="83" rx="1.8" ry="5.5" transform="rotate(315 91 88)"/><circle cx="91" cy="88" r="3.1"/>
-      <ellipse cx="38" cy="57" rx="1.8" ry="5.4"/><ellipse cx="38" cy="57" rx="1.8" ry="5.4" transform="rotate(45 38 62)"/><ellipse cx="38" cy="57" rx="1.8" ry="5.4" transform="rotate(90 38 62)"/><ellipse cx="38" cy="57" rx="1.8" ry="5.4" transform="rotate(135 38 62)"/><ellipse cx="38" cy="57" rx="1.8" ry="5.4" transform="rotate(180 38 62)"/><ellipse cx="38" cy="57" rx="1.8" ry="5.4" transform="rotate(225 38 62)"/><ellipse cx="38" cy="57" rx="1.8" ry="5.4" transform="rotate(270 38 62)"/><ellipse cx="38" cy="57" rx="1.8" ry="5.4" transform="rotate(315 38 62)"/><circle cx="38" cy="62" r="3.1"/>
-      <ellipse cx="88" cy="44" rx="1.8" ry="5.3"/><ellipse cx="88" cy="44" rx="1.8" ry="5.3" transform="rotate(45 88 49)"/><ellipse cx="88" cy="44" rx="1.8" ry="5.3" transform="rotate(90 88 49)"/><ellipse cx="88" cy="44" rx="1.8" ry="5.3" transform="rotate(135 88 49)"/><ellipse cx="88" cy="44" rx="1.8" ry="5.3" transform="rotate(180 88 49)"/><ellipse cx="88" cy="44" rx="1.8" ry="5.3" transform="rotate(225 88 49)"/><ellipse cx="88" cy="44" rx="1.8" ry="5.3" transform="rotate(270 88 49)"/><ellipse cx="88" cy="44" rx="1.8" ry="5.3" transform="rotate(315 88 49)"/><circle cx="88" cy="49" r="3"/>
-    </g>
-    <g fill="#000" stroke="none"><circle cx="34" cy="101" r=".8"/><circle cx="91" cy="88" r=".8"/><circle cx="38" cy="62" r=".8"/><circle cx="88" cy="49" r=".8"/></g>
+    <path d="M57 149Q55 132 58 116L61 94Q64 72 62 54L59 29
+     M58 116Q36 110 21 91M61 94Q85 89 99 72M62 54Q46 51 24 40"/>
+    ${leaf(58, 116, 92, 108, 5, false)}${leaf(61, 94, 42, 70, 5, false)}
+    ${blossom(21, 91, 13, 8)}${blossom(99, 72, 15, 8)}
+    ${blossom(24, 40, 13, 8)}${blossom(59, 29, 17, 8)}
   `,
   ),
 
@@ -210,12 +243,15 @@ export const BOTANICAL_ORNAMENTS: BotanicalOrnament[] = [
     "fern-corner",
     "Fern corner",
     `
-    <path d="M12 149C19 123 33 102 52 83C70 65 91 48 113 29M14 148C42 145 66 137 84 123C102 109 112 90 116 67"/>
-    <path d="M25 119C19 110 16 101 17 91C27 97 32 106 30 115M39 100C32 92 28 83 27 73C37 79 43 88 43 96M56 82C49 73 46 64 47 55C57 62 61 71 60 78M75 64C70 54 69 45 72 36C81 44 84 53 80 61M94 47C91 38 92 29 97 21C104 30 105 39 99 45" fill="#fff"/>
-    <path d="M29 114L19 95M42 95L30 77M59 77L50 58M78 60L75 39M97 43L99 24" stroke-width="1"/>
-    <path d="M42 137C43 126 49 118 59 114C61 125 55 133 45 138M64 132C65 121 72 114 82 112C82 123 75 131 66 134M84 118C87 108 95 102 105 103C103 114 95 120 86 120M101 99C105 90 113 86 121 89C119 99 112 104 103 102" fill="#fff"/>
-    <path d="M46 134L58 117M67 130L80 115M86 117L103 106M104 99L119 92" stroke-width="1"/>
-    <path d="M12 149C9 153 6 156 3 158M14 148L8 139" stroke-width="1.2"/>
+    <path d="M11 148Q16 125 25 106L39 81L56 58L75 38M11 148Q33 146 55 138L79 127L98 113"/>
+    ${leaf(25, 106, 11, 76, 6, false)}${leaf(25, 106, 56, 94, 6, false)}
+    ${leaf(39, 81, 27, 51, 6, false)}${leaf(39, 81, 71, 71, 6, false)}
+    ${leaf(56, 58, 48, 30, 6, false)}${leaf(56, 58, 86, 49, 6, false)}
+    ${leaf(75, 38, 70, 14, 5, false)}${leaf(75, 38, 102, 31, 5, false)}
+    ${leaf(75, 38, 93, 9, 5, false)}
+    ${leaf(55, 138, 60, 112, 6, false)}${leaf(55, 138, 82, 147, 5, false)}
+    ${leaf(79, 127, 83, 100, 6, false)}${leaf(79, 127, 107, 132, 5, false)}
+    ${leaf(98, 113, 113, 85, 6, false)}
   `,
   ),
 
@@ -223,14 +259,11 @@ export const BOTANICAL_ORNAMENTS: BotanicalOrnament[] = [
     "asymmetric-side-spray",
     "Asymmetric side spray",
     `
-    <path d="M15 150C35 133 49 111 59 87C69 63 78 39 105 14M32 132C25 122 19 113 15 102M47 112C38 103 32 94 29 83M58 89C69 86 80 81 91 73M68 63C58 55 52 46 49 35M79 40C89 37 98 31 106 24"/>
-    <path d="M15 102C8 100 5 93 8 86C16 87 20 93 18 100C24 95 31 96 34 102C30 109 24 110 18 104C20 112 16 117 9 117C5 111 8 105 15 102Z" fill="#fff"/>
-    <path d="M29 83C22 79 21 72 26 66C33 70 35 76 31 82C38 79 44 82 45 88C39 94 33 93 29 86C29 94 24 98 17 96C14 89 19 84 29 83Z" fill="#fff"/>
-    <path d="M91 73C88 65 92 59 100 58C104 66 101 72 94 75C102 74 107 79 106 86C98 89 93 85 93 77C90 85 83 87 78 82C79 74 84 71 91 73Z" fill="#fff"/>
-    <path d="M49 35C43 30 44 23 50 19C56 24 57 30 52 35C59 33 64 37 64 43C58 48 52 45 51 39C48 46 42 47 38 42C40 35 44 33 49 35Z" fill="#fff"/>
-    <path d="M106 24C103 17 107 11 114 11C118 18 115 24 109 26C116 25 120 30 118 36C111 39 106 35 107 28C103 34 97 35 93 30C96 24 101 22 106 24Z" fill="#fff"/>
-    <path d="M13 113L13 89M29 91L27 69M94 82L101 62M51 41L51 22M108 31L113 14" stroke-width="1"/>
-    <path d="M45 119C53 119 60 122 65 128M56 98C50 93 46 87 44 80M70 59C76 53 82 49 89 46" stroke-width="1.1"/>
+    <path d="M15 148Q39 128 53 102Q67 76 73 54Q79 32 96 18
+     M53 102Q33 94 23 72M73 54Q56 44 49 25M53 102Q80 97 98 78"/>
+    ${leaf(53, 102, 39, 68, 7)}${leaf(73, 54, 102, 45, 7)}
+    ${leaf(53, 102, 90, 116, 8)}${leaf(23, 72, 11, 47, 6)}
+    ${blossom(96, 18, 12, 5)}${blossom(49, 25, 11, 5)}${blossom(98, 78, 13, 5)}
   `,
   ),
 
@@ -238,12 +271,12 @@ export const BOTANICAL_ORNAMENTS: BotanicalOrnament[] = [
     "laurel-arc",
     "Laurel arc",
     `
-    <path d="M24 148C39 128 49 106 54 82C59 58 59 36 54 14M54 82C68 65 82 50 101 39M48 108C34 94 23 81 16 65M55 57C69 48 80 38 88 26"/>
-    <path d="M48 112C41 104 34 96 28 87M52 96C42 89 35 82 29 73M55 78C45 72 38 66 33 57M57 60C49 53 45 45 42 36M57 42C52 34 50 26 50 18M53 127C43 121 35 114 29 106M60 74C68 66 77 59 86 53M65 59C75 53 83 46 90 38M72 52C80 45 86 37 91 29"/>
-    <path d="M28 87C20 83 17 76 20 69C29 73 32 80 30 86C37 82 44 84 46 91C40 97 33 95 29 88ZM29 73C22 68 21 60 26 54C34 59 36 66 32 72C39 69 46 73 46 80C39 85 33 81 30 74ZM33 57C26 52 25 44 30 38C38 43 39 50 35 56C42 53 48 57 48 64C42 69 35 65 34 58ZM42 36C37 29 38 22 44 17C50 24 50 31 44 36C51 34 56 39 55 46C48 50 43 44 43 37ZM50 18C46 11 49 5 56 3C61 11 59 17 53 20C61 19 66 24 64 31C57 34 52 28 53 21Z" fill="#fff"/>
-    <path d="M86 53C84 45 88 39 96 38C99 47 96 52 89 55C97 54 102 59 100 66C92 70 87 65 88 57C84 65 77 67 72 62C75 54 80 51 86 53ZM90 38C89 30 94 24 102 25C105 33 101 39 94 41C102 39 108 43 108 50C101 55 95 51 94 43C91 51 84 53 80 47C83 40 87 37 90 38ZM91 29C90 21 95 15 103 16C106 24 102 30 95 32C103 30 109 34 109 41C102 46 96 42 95 34C92 42 85 44 81 38C84 31 88 28 91 29Z" fill="#fff"/>
-    <path d="M29 84L21 72M31 70L27 57M34 54L31 41M43 33L45 20M53 17L56 6M88 52L97 41M93 37L103 28M94 29L104 19" stroke-width="1"/>
-    <path d="M24 148L19 155" stroke-width="1.1"/>
+    <path d="M17 150Q41 137 55 117Q62 107 67 96Q72 85 75 74Q78 63 79 52T78 30"/>
+    ${leaf(55, 117, 24, 90, 10)}${leaf(55, 117, 99, 114, 10)}
+    ${leaf(75, 74, 43, 48, 10)}${leaf(75, 74, 110, 53, 9)}
+    ${leaf(78, 30, 55, 9, 8)}${leaf(78, 30, 97, 5, 7)}
+    ${leaf(67, 96, 32, 68, 9)}${leaf(67, 96, 108, 85, 9)}
+    ${leaf(79, 52, 49, 28, 8)}${leaf(79, 52, 108, 28, 8)}
   `,
   ),
 
@@ -251,13 +284,11 @@ export const BOTANICAL_ORNAMENTS: BotanicalOrnament[] = [
     "cosmos-stem",
     "Cosmos stem",
     `
-    <path d="M59 150C61 126 57 106 62 86C65 74 70 62 75 52C78 45 82 40 88 36M60 121C53 116 48 110 45 102M61 108C68 103 73 98 78 91M62 86C54 80 50 74 47 67M68 68C61 64 57 59 54 53"/>
-    <path d="M45 102C39 97 34 92 31 86M45 102C43 94 43 88 45 81M45 102C36 101 30 101 24 103M45 102C38 107 34 112 31 118M45 102C48 110 51 115 56 120M78 91C73 85 70 80 69 74M78 91C78 83 80 77 83 71M78 91C70 91 64 93 58 97M78 91C74 98 73 104 74 110M78 91C84 95 89 98 95 99M47 67C40 61 36 56 33 50M47 67C47 59 49 53 52 48M47 67C39 67 33 69 27 73M47 67C43 74 42 80 43 86M54 53C49 47 47 42 46 36M54 53C56 46 59 41 63 37M54 53C47 53 42 55 37 59" fill="none" stroke-width="1.25"/>
-    <path d="M88 36C82 32 81 25 86 20C92 23 93 29 90 34C95 30 101 32 103 38C99 44 93 44 89 38C91 45 87 50 81 48C78 42 82 37 88 36Z" fill="#fff"/>
-    <g fill="#fff" stroke="#000" stroke-width="1.25">
-      <ellipse cx="89" cy="27" rx="2.5" ry="6.4"/><ellipse cx="89" cy="27" rx="2.5" ry="6.4" transform="rotate(45 89 36)"/><ellipse cx="89" cy="27" rx="2.5" ry="6.4" transform="rotate(90 89 36)"/><ellipse cx="89" cy="27" rx="2.5" ry="6.4" transform="rotate(135 89 36)"/><ellipse cx="89" cy="27" rx="2.5" ry="6.4" transform="rotate(180 89 36)"/><ellipse cx="89" cy="27" rx="2.5" ry="6.4" transform="rotate(225 89 36)"/><ellipse cx="89" cy="27" rx="2.5" ry="6.4" transform="rotate(270 89 36)"/><ellipse cx="89" cy="27" rx="2.5" ry="6.4" transform="rotate(315 89 36)"/><circle cx="89" cy="36" r="4"/>
-    </g><circle cx="89" cy="36" r="1.2" fill="#000" stroke="none"/>
-    <path d="M58 149L52 157M62 145L68 153" stroke-width="1.1"/>
+    <path d="M51 149Q53 130 52 114Q51 98 56 79Q61 60 79 32
+     M52 114Q41 104 35 91L27 72M56 79Q50 74 46 68Q40 59 40 43M52 114Q63 107 72 98L88 78
+     M35 91Q21 87 13 76M35 91Q37 81 34 71M46 68Q30 62 24 52
+     M72 98Q74 85 70 76M72 98Q89 98 101 87M88 78L91 66M88 78L102 72"/>
+    ${blossom(79, 32, 24, 8)}
   `,
   ),
 
@@ -265,12 +296,165 @@ export const BOTANICAL_ORNAMENTS: BotanicalOrnament[] = [
     "seedhead-grass",
     "Meadow seedheads",
     `
-    <path d="M48 151C53 123 52 99 48 72C46 57 44 43 42 28M57 150C62 124 68 101 78 77C84 62 90 47 96 31M66 151C66 125 64 105 61 86C58 67 58 48 61 18M53 132C42 118 32 108 20 99M63 119C75 108 86 98 101 91M51 108C42 99 34 89 29 78M70 99C80 91 87 82 93 71"/>
-    <path d="M42 29C35 22 36 14 42 9C49 15 49 22 43 29ZM96 32C91 24 94 16 101 13C106 21 104 28 97 32ZM61 19C56 12 58 5 64 1C70 8 68 15 62 19ZM20 99C12 98 8 92 11 85C19 85 23 91 22 97ZM101 91C98 83 102 77 110 77C114 85 110 91 103 93ZM29 78C22 73 21 66 27 61C34 67 34 73 30 78ZM93 71C89 64 92 58 99 56C103 63 100 69 94 72Z" fill="#fff"/>
-    <path d="M42 27L42 12M97 30L101 16M62 17L64 4M21 96L13 88M102 90L109 80M29 76L27 64M94 69L98 59" stroke-width="1"/>
-    <path d="M48 145C41 139 38 132 40 124C48 129 51 136 50 143M55 138C61 131 68 128 76 130C71 138 64 142 56 140M67 141C72 134 80 131 88 133C82 141 75 145 68 143M59 128C53 121 52 114 56 107C63 114 64 121 60 128" fill="#fff"/>
-    <path d="M49 143L42 127M57 139L73 132M68 142L85 135M59 126L57 110" stroke-width="1"/>
-    <path d="M49 151L44 158M57 150L58 158M66 151L72 158" stroke-width="1.1"/>
+    <path d="M50 149L51 132Q51 103 44 76L34 36M61 149Q60 89 70 25M71 149L71 138L73 119Q78 81 96 48
+     M44 76Q34 74 19 61M73 119Q87 98 106 88"/>
+    ${leaf(34, 36, 29, 12, 6)}${leaf(70, 25, 76, 5, 6)}
+    ${leaf(96, 48, 107, 26, 6)}${leaf(19, 61, 9, 42, 5)}${leaf(106, 88, 116, 68, 5)}
+    ${leaf(51, 132, 17, 93, 6, false)}${leaf(71, 138, 107, 115, 6, false)}
   `,
+  ),
+  crop(
+    "tomato",
+    "Vine tomato",
+    "tomatoes tomato vine fruit obst tomaten tomate strauchtomate",
+    `
+    <path d="M64 65Q60 52 65 41Q72 22 89 12M65 41Q55 34 47 33"/>
+    <path d="M47 33Q37 17 20 21L25 25L9 31L23 36L19 40Q35 46 47 33Z"/>
+    <path d="M16 31Q31 30 47 33M30 25L38 32L29 37" stroke-width="1.6"/>
+    <path d="M65 65C39 51 9 67 9 97C9 123 31 143 59 141C85 145 113 126 115 99C118 68 92 52 65 65Z" fill="#fff"/>
+    <path d="M61 65Q52 57 37 58L53 68Q39 69 32 81Q49 74 59 76Q61 86 70 91L67 75Q81 78 94 74L74 67L87 55Q75 56 66 64L61 55Z" fill="#fff"/>
+    <path d="M27 86Q17 98 25 113M29 119L32 122M103 89Q110 111 88 126M47 133Q57 136 65 134" stroke-width="1.6"/>
+    `,
+  ),
+  crop(
+    "bell-pepper",
+    "Bell pepper",
+    "capsicum sweet peppers paprika paprikaschote gemüsepaprika",
+    `
+    <path d="M56 49C54 33 65 18 83 11L87 17Q66 29 68 48" />
+    <path d="M60 50C48 37 23 38 15 58C7 78 19 96 20 117C21 136 32 145 45 138
+      C54 149 73 148 80 136C95 144 106 133 105 112C105 93 118 68 105 52C94 38 75 40 60 50Z"/>
+    <path d="M44 137C32 118 42 100 35 79Q31 61 46 55M80 136C93 116 80 97 88 77Q94 59 78 54"/>
+    <path d="M43 47Q54 46 58 40Q63 43 68 40Q72 46 85 47L71 53Q64 62 57 54Z" fill="#fff"/>
+    <path d="M46 69Q43 75 47 88M48 95L48 101M24 60Q18 69 23 85M97 75L94 90M54 134Q62 139 70 132" stroke-width="1.6"/>
+    `,
+  ),
+  crop(
+    "cucumber",
+    "Cucumber vine",
+    "cucumbers gherkin pickle salad gurke gurken salatgurke einlegegurke",
+    `
+    <path d="M92 9Q82 22 86 44M84 26Q74 22 58 29M85 34C104 18 118 30 111 41C106 49 97 43 100 37Q102 34 105 37"/>
+    <path d="M58 29L54 15L43 17L36 8L29 21L14 20L19 33L8 45L26 46L31 55L45 44L54 46Z"/>
+    <path d="M58 29L19 41M39 35L36 16M28 38L21 27M48 32L34 48" stroke-width="1.6"/>
+    <path d="M86 43C66 43 65 65 53 84C42 102 30 111 17 122C4 135 17 154 35 148
+      C62 140 89 105 101 73C108 54 100 45 86 43Z" fill="#fff"/>
+    <path d="M77 56Q61 106 24 131M93 75Q79 110 50 130" stroke-width="1.6"/>
+    <path d="M89 54l-1 2M84 68l-1 2M76 84l-1 2M63 101l-1 2M48 117l-1 2M33 135l-1 1" stroke-width="2.6"/>
+    `,
+  ),
+  crop(
+    "garden-carrot",
+    "Carrot",
+    "carrots root roots möhre möhren karotte karotten wurzel rübe",
+    `
+    <path d="M71 66L77 53L80 45L84 36L87 26L90 14M70 66L68 52L64 42L59 32L51 19M74 67L82 61L91 55L100 50L112 46"/>
+    <path d="M87 26L81 12M84 36L99 23M80 45L75 31M77 53L94 39M59 32L44 28M64 42L64 22M68 52L50 42M91 55L101 38M100 50L115 54M82 61L102 64"/>
+    <path d="M18 150C28 130 34 97 48 69C56 53 65 55 77 62C91 70 95 78 84 92C66 116 40 140 18 150Z" fill="#fff"/>
+    <path d="M47 71L61 78M41 85L50 90M82 95L66 86M72 106L65 102M31 114L41 119M54 126L46 122M55 65Q60 61 67 65" stroke-width="1.55"/>
+    `,
+  ),
+  crop(
+    "lettuce",
+    "Butterhead lettuce",
+    "salad greens lettuce head butterhead iceberg salat kopfsalat eisbergsalat blattsalat pflücksalat",
+    `
+    <path d="M17 79Q10 70 17 61Q10 46 27 43Q29 28 44 31Q53 16 65 27Q79 18 87 35Q104 31 104 50Q115 55 108 71"/>
+    <path d="M32 79Q26 60 41 54Q40 38 57 43Q68 31 76 46Q94 42 92 66M44 84Q39 65 54 63Q59 49 72 60Q81 61 78 80"/>
+    <path d="M62 140C41 138 22 125 20 110Q6 106 10 92Q1 83 12 74Q23 63 35 77Q44 71 52 84Q65 84 66 103Z" fill="#fff"/>
+    <path d="M52 136C64 124 49 108 62 98Q55 81 72 78Q74 62 91 68Q101 54 111 67Q123 76 113 87Q121 104 104 110Q101 131 70 139L59 141Z" fill="#fff"/>
+    <path d="M62 140Q69 102 98 82M76 104L78 91M83 96L99 95M24 87Q43 103 51 129M40 105L38 91M46 116L30 111" stroke-width="1.6"/>
+    `,
+  ),
+  crop(
+    "celery",
+    "Celery stalks",
+    "celery stalks stalk leafy greens sellerie staudensellerie stangensellerie bleichsellerie",
+    `
+    <path d="M44 144Q38 104 28 68L38 65Q51 95 57 122L53 46L65 45L68 120Q73 93 86 61L97 64Q84 102 80 144Q62 153 44 144Z"/>
+    <path d="M57 122L58 141M68 120L67 142M59 56L62 134M35 74Q46 102 51 137M89 73Q78 105 74 137" stroke-width="1.6"/>
+    <path d="M34 70Q21 77 11 62L18 60L5 47L20 45L18 34L31 39L38 35L41 49L47 50Q50 62 34 70Z
+      M58 50Q42 40 45 22L52 25L57 7L65 18L75 13L72 31L78 31Q74 43 58 50Z
+      M91 67Q77 58 80 44L86 46L90 31L101 36L114 27L111 45L120 48Q114 66 91 67Z" fill="#fff"/>
+    <path d="M34 70L23 49M30 62L18 55M30 62L35 47M58 50L59 19M58 40L49 31M58 40L69 27M91 67L106 39M97 56L108 51M97 56L94 44" stroke-width="1.6"/>
+    `,
+  ),
+  crop(
+    "radish",
+    "Garden radish",
+    "radishes root radieschen rettich wurzel",
+    `
+    <path d="M61 79Q55 66 43 52M62 78L61 47M64 78Q71 66 82 57"/>
+    <path d="M43 52Q26 57 23 43Q11 43 12 30Q4 14 21 17Q35 11 37 25Q49 24 46 37Q52 44 43 52Z
+      M61 47Q47 42 52 30Q43 17 57 12Q68 1 74 17Q82 27 72 33Q75 43 61 47Z
+      M82 57Q75 45 87 39Q84 25 99 27Q114 18 115 34Q118 46 106 48Q103 61 82 57Z" fill="#fff"/>
+    <path d="M43 52L21 25M61 47L63 19M82 57L106 34" stroke-width="1.6"/>
+    <path d="M60 75C34 71 21 87 26 107C29 121 42 129 55 131L62 136L68 130C84 127 96 116 96 99C96 81 80 71 60 75Z" fill="#fff"/>
+    <path d="M62 136Q61 146 73 152M38 85Q31 93 37 103M41 109L45 112M88 96Q87 105 80 110"/>
+    `,
+  ),
+  crop(
+    "garden-pea",
+    "Garden peas",
+    "pea peas pea pod sweet garden snow pea erbse erbsen zuckererbse schote",
+    `
+    <path d="M95 45Q84 30 92 10M90 23C73 9 57 18 63 29C68 36 77 29 72 24M89 31L55 44"/>
+    ${leaf(55, 44, 18, 30, 13)}
+    ${leaf(55, 44, 29, 65, 10)}
+    <path d="M94 41C66 44 66 73 44 97C34 109 22 118 10 126Q17 128 21 136C62 143 109 93 106 55Z"/>
+    <path d="M17 130C59 125 94 82 100 48M30 132Q76 121 99 69"/>
+    <g fill="#fff">
+      <circle cx="87" cy="62" r="10"/><circle cx="74" cy="82" r="10.5"/>
+      <circle cx="59" cy="101" r="10.5"/><circle cx="40" cy="117" r="9"/>
+    </g>
+    <path d="M84 46L78 37L90 39L94 31L100 40L113 42L104 55L98 47Z" fill="#fff"/>
+    `,
+  ),
+  crop(
+    "strawberry",
+    "Strawberry",
+    "strawberries berry berries fruit erdbeere erdbeeren beere obst",
+    `
+    <path d="M64 57Q58 27 88 11M63 37L48 31"/>
+    <path d="M49 32L40 19L35 22L24 15L22 21L11 20L16 32L13 36L25 40L27 45L40 41Z"/>
+    <path d="M49 32L21 26" stroke-width="1.6"/>
+    <path d="M62 61C28 46 8 68 18 95C26 117 48 145 61 148C77 150 102 115 108 90C115 64 92 46 62 61Z"/>
+    <path d="M62 54Q47 44 36 50L49 59Q34 61 27 73L55 66L61 83L69 66Q85 72 98 72L77 58L87 47Q72 44 62 54Z" fill="#fff"/>
+    <path d="M30 84l2 4M46 78l1 4M79 78l-1 4M96 84l-2 4M42 96l2 4M61 93v4M83 96l-2 4M53 109l1 4M72 109l-1 4M62 125v4" stroke-width="2.6"/>
+    `,
+  ),
+  crop(
+    "chili-pepper",
+    "Chili pepper",
+    "chili chilli pepper hot peppers jalapeno cayenne capsicum peperoni chili scharf chilischote",
+    `
+    <path d="M80 49C86 31 76 19 63 15L65 9Q94 11 90 49Z"/>
+    <path d="M85 47C65 43 58 59 59 77C61 105 48 128 12 141C37 149 76 132 94 104C114 73 111 50 85 47Z"/>
+    <path d="M65 56Q72 43 79 42L91 43Q101 48 103 60L89 53L83 62L79 53Z" fill="#fff"/>
+    <path d="M70 65Q65 72 67 86M67 93L65 100M86 104Q75 121 54 130" stroke-width="1.6"/>
+    `,
+  ),
+  crop(
+    "aubergine",
+    "Aubergine",
+    "eggplant aubergines melanzani eierfrucht",
+    `
+    <path d="M83 45Q92 29 78 13L86 9Q104 26 92 50Z"/>
+    <path d="M89 44C68 32 59 53 53 70C47 85 19 82 12 107C5 130 29 153 54 146C87 137 110 91 107 64Q105 50 89 44Z"/>
+    <path d="M58 62Q61 42 79 37L94 44Q110 49 108 71L98 60L90 77L82 57L69 65L70 53Z" fill="#fff"/>
+    <path d="M64 77Q60 87 43 92M35 96Q19 103 22 118M65 132Q81 121 90 100" stroke-width="1.5"/>
+    `,
+  ),
+  crop(
+    "pumpkin",
+    "Pumpkin",
+    "pumpkins squash winter gourd hokkaido kürbis kürbisse speisekürbis",
+    `
+    <path d="M52 59Q64 41 54 17L66 13Q75 30 69 57Z"/>
+    <path d="M67 40C88 14 114 34 104 45C97 53 85 43 92 37Q96 34 98 38"/>
+    <path d="M61 58C49 48 35 48 28 59C5 59 1 107 17 123Q22 130 32 129Q45 141 61 135Q78 141 91 129Q107 132 114 111C122 87 113 58 96 59C86 47 71 50 61 58Z" fill="#fff"/>
+    <path d="M61 58C34 60 33 136 61 135C87 137 89 61 61 58ZM45 51C17 56 12 115 32 129M78 52C106 56 110 115 91 129"/>
+    <path d="M55 71Q48 85 51 104M32 73L29 83M91 115Q96 105 95 92" stroke-width="1.6"/>
+    `,
   ),
 ];
